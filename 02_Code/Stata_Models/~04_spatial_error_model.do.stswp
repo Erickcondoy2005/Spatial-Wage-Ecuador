@@ -1,0 +1,46 @@
+* -----------------------------------------------------------------------------
+* SOCIO ESTRATÉGICO: ERICK CONDOY
+* SCRIPT: 04_spatial_error_model.do
+* OBJETIVO: MODELO DE ERROR ESPACIAL (SEM) - CONTINENTAL
+* -----------------------------------------------------------------------------
+clear all
+set more off
+set scheme s1color
+
+global project "D:\01_Capital_Workstation\Academic_Labs\Econometrics_Lab\2025_Spatial_Inequality_Ecuador"
+global data_in   "$project\01_Data\Processed\Stata_Ready"
+cd "$data_in"
+
+* 1. Cargar Datos Continentales (Sin Galápagos)
+spshape2dta "ecuador_continental.shp", replace
+use "ecuador_continental.dta", clear
+spset, modify coordsys(latlong, kilometers)
+
+* 2. Matriz W
+spmatrix create idistance W, replace
+spmatrix normalize W, normalize(row)
+
+* 3. ESTIMACIÓN SEM (SPATIAL ERROR MODEL)
+di ">>> EJECUTANDO MODELO DE ERROR ESPACIAL (SEM)..."
+di "Hipótesis: Los errores (choques no observados) están correlacionados espacialmente."
+
+* Sintaxis: ml errorlag(W)
+* Nótese que NO usamos dvarlag ni ivarlag. Aquí el espacio está en el ERROR.
+spregress y_ingreso x_edad x_mujer x_superior x_agri x_desemp, ///
+    ml errorlag(W) vce(robust)
+
+di ">>> INTERPRETACIÓN:"
+di "Si Lambda (en la tabla /Spatial error) es significativo,"
+di "significa que hay variables omitidas compartidas entre vecinos."
+
+* 4. COMPARACIÓN DE MODELOS (AIC/BIC)
+* Guardamos este modelo para comparar
+estimates store modelo_sem
+
+* Corremos el modelo SAR (Lag) para comparar
+quietly spregress y_ingreso x_edad x_mujer x_superior x_agri x_desemp, ///
+    ml dvarlag(W) vce(robust)
+estimates store modelo_sar
+
+di ">>> ¿CUÁL ES MEJOR? (Menor AIC/BIC gana)"
+estat ic

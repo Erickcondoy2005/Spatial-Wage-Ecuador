@@ -1,0 +1,1645 @@
+--------------------------------------------------------------------------------------------------------------------------------
+      name:  <unnamed>
+       log:  D:\01_Capital_Workstation\Academic_Labs\Econometrics_Lab\2025_Spatial_Inequality_Ecuador\03_Logs\spatial_model_run.
+> log
+  log type:  text
+ opened on:  19 Dec 2025, 13:07:02
+
+. 
+. di ">>> INICIANDO PROTOCOLO DE ECONOMETRÍA ESPACIAL <<<"
+>>> INICIANDO PROTOCOLO DE ECONOMETRÍA ESPACIAL <<<
+
+. di ">>> FECHA: $S_DATE  HORA: $S_TIME"
+>>> FECHA: 19 Dec 2025  HORA: 13:07:02
+
+. 
+. * -----------------------------------------------------------------------------
+. * 2. IMPORTACIÓN Y TRANSFORMACIÓN (ETL STATA)
+. * -----------------------------------------------------------------------------
+. * Navegamos a la carpeta donde Python dejó el Shapefile
+. cd "$data_in"
+D:\01_Capital_Workstation\Academic_Labs\Econometrics_Lab\2025_Spatial_Inequality_Ecuador\01_Data\Processed\Stata_Ready
+
+. 
+. di ">>> Importando Shapefile procesado por Python..."
+>>> Importando Shapefile procesado por Python...
+
+. * Conversión de SHP a DTA (Formato nativo de Stata)
+. * replace: Sobrescribe si ya existen los archivos
+. spshape2dta "ecuador_ingreso.shp", replace
+  (importing .shp file)
+  (importing .dbf file)
+  (creating _ID spatial-unit id)
+  (creating _CX coordinate)
+  (creating _CY coordinate)
+
+  file ecuador_ingreso_shp.dta created
+  file ecuador_ingreso.dta     created
+
+. 
+. * Abrimos la base de datos de atributos
+. use "ecuador_ingreso.dta", clear
+
+. 
+. * -----------------------------------------------------------------------------
+. * 3. MATRIZ DE PESOS (VERSIÓN FINAL)
+. * -----------------------------------------------------------------------------
+. di ">>> Creando Matriz de Distancia Inversa..."
+>>> Creando Matriz de Distancia Inversa...
+
+. 
+. * Creamos la matriz (Todos conectados con todos, ponderados por distancia)
+. spmatrix create idistance W, replace
+
+. 
+. * Normalizamos (Estándar científico)
+. spmatrix normalize W, normalize(row)
+
+. 
+. * DIAGNÓSTICO CORRECTO: Listar matrices en memoria
+. di ">>> Verificando existencia de W:"
+>>> Verificando existencia de W:
+
+. spmatrix dir
+
+------------------------------------------------------------------------
+   Weighting matrix name           N x N      Type         Normalization
+------------------------------------------------------------------------
+                       W       103 x 103    idistance        row
+------------------------------------------------------------------------
+
+. 
+. * -----------------------------------------------------------------------------
+. * 4. MODELADO ECONOMÉTRICO (CORRECCIÓN FINAL: ML)
+. * -----------------------------------------------------------------------------
+. di ">>> EJECUTANDO MODELO (MÁXIMA VEROSIMILITUD)..."
+>>> EJECUTANDO MODELO (MÁXIMA VEROSIMILITUD)...
+
+. 
+. * CAMBIO TÉCNICO: Usamos 'ml' en lugar de 'gs2sls'
+. * Esto permite estimar el modelo sin variables explicativas (X).
+. * Es un modelo SAR puro: Ingreso = rho * Ingreso_Vecinos + Error
+. spregress y_ingreso, ml dvarlag(W) vce(robust)
+  (103 observations)
+  (103 observations (places) used)
+  (weighting matrix defines 103 places)
+
+Performing grid search ... finished 
+
+Optimizing concentrated log pseudolikelihood:
+
+Iteration 0:  Log pseudolikelihood = -654.46245  (not concave)
+Iteration 1:  Log pseudolikelihood = -634.71285  
+Iteration 2:  Log pseudolikelihood = -634.41894  
+Iteration 3:  Log pseudolikelihood = -634.41816  
+Iteration 4:  Log pseudolikelihood = -634.41816  
+
+Optimizing unconcentrated log pseudolikelihood:
+
+Iteration 0:  Log pseudolikelihood = -634.41816  
+Iteration 1:  Log pseudolikelihood = -634.41816  (backed up)
+
+Spatial autoregressive model                           Number of obs =     103
+Maximum likelihood estimates                           Wald chi2(1)  =  983.67
+                                                       Prob > chi2   =  0.0000
+Log pseudolikelihood = -634.41816                      Pseudo R2     = -0.0083
+
+----------------------------------------------------------------------------------
+                 |               Robust
+       y_ingreso | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-----------------+----------------------------------------------------------------
+y_ingreso        |
+           _cons |  -1672.821   67.77369   -24.68   0.000    -1805.655   -1539.987
+-----------------+----------------------------------------------------------------
+W                |
+       y_ingreso |   4.985556   .1589602    31.36   0.000     4.673999    5.297112
+-----------------+----------------------------------------------------------------
+ var(e.y_ingreso)|   14611.11   1887.542                      11342.81    18821.15
+----------------------------------------------------------------------------------
+Wald test of spatial terms:          chi2(1) = 983.67     Prob > chi2 = 0.0000
+
+. 
+. * Guardamos los resultados
+. estimates store modelo_sar_puro
+
+. 
+. * -----------------------------------------------------------------------------
+. * 5. IMPACTOS (RESULTADO FINAL)
+. * -----------------------------------------------------------------------------
+. di ">>> CALCULANDO SPILLOVERS..."
+>>> CALCULANDO SPILLOVERS...
+
+. * En modelos ML, estat impact nos dice cuánto del ingreso local
+. * se explica por el entorno.
+. estat impact
+model contains no indepvars
+r(322);
+
+end of do-file
+
+r(322);
+
+. do "C:\Users\Usuario\AppData\Local\Temp\STD6950_000008.tmp"
+
+. * -----------------------------------------------------------------------------
+. * SOCIO ESTRATÉGICO: ERICK CONDOY
+. * SCRIPT: 02_spatial_model_full.do
+. * OBJETIVO: MODELO SDM COMPLETO (Ingreso ~ W*Ingreso + X + W*X)
+. * -----------------------------------------------------------------------------
+. 
+. clear all
+
+. set more off
+
+. set scheme s1color
+
+. 
+. * RUTA RAÍZ (Ajusta si es necesario)
+. global project "D:\01_Capital_Workstation\Academic_Labs\Econometrics_Lab\2025_Spatial_Inequality_Ecuador"
+
+. global data_in   "$project\01_Data\Processed\Stata_Ready"
+
+. 
+. cd "$data_in"
+D:\01_Capital_Workstation\Academic_Labs\Econometrics_Lab\2025_Spatial_Inequality_Ecuador\01_Data\Processed\Stata_Ready
+
+. 
+. di ">>> IMPORTANDO DATOS MULTIVARIABLES..."
+>>> IMPORTANDO DATOS MULTIVARIABLES...
+
+. spshape2dta "ecuador_multivar.shp", replace
+  (importing .shp file)
+  (importing .dbf file)
+  (creating _ID spatial-unit id)
+  (creating _CX coordinate)
+  (creating _CY coordinate)
+
+  file ecuador_multivar_shp.dta created
+  file ecuador_multivar.dta     created
+
+. use "ecuador_multivar.dta", clear
+
+. 
+. * Declaración Espacial (Usamos ID_STATA que creamos en Python)
+. spset ID_STATA, coordsys(latlong, kilometers) shapefile("ecuador_multivar_shp.dta")
+data already spset
+    Use spset, clear first or use spset, modify.
+r(459);
+
+end of do-file
+
+r(459);
+
+. do "C:\Users\Usuario\AppData\Local\Temp\STD6950_000009.tmp"
+
+. * -----------------------------------------------------------------------------
+. * SOCIO ESTRATÉGICO: ERICK CONDOY
+. * SCRIPT: 02_spatial_model_full_v2.do
+. * OBJETIVO: MODELO SDM FINAL (CORREGIDO)
+. * -----------------------------------------------------------------------------
+. 
+. clear all
+
+. set more off
+
+. set scheme s1color
+
+. 
+. * 1. RUTA RAÍZ (Capital Workstation)
+. global project "D:\01_Capital_Workstation\Academic_Labs\Econometrics_Lab\2025_Spatial_Inequality_Ecuador"
+
+. global data_in   "$project\01_Data\Processed\Stata_Ready"
+
+. 
+. cd "$data_in"
+D:\01_Capital_Workstation\Academic_Labs\Econometrics_Lab\2025_Spatial_Inequality_Ecuador\01_Data\Processed\Stata_Ready
+
+. 
+. * 2. IMPORTACIÓN
+. di ">>> IMPORTANDO DATOS MULTIVARIABLES..."
+>>> IMPORTANDO DATOS MULTIVARIABLES...
+
+. * Este comando ya hace el 'spset' automáticamente
+. spshape2dta "ecuador_multivar.shp", replace
+  (importing .shp file)
+  (importing .dbf file)
+  (creating _ID spatial-unit id)
+  (creating _CX coordinate)
+  (creating _CY coordinate)
+
+  file ecuador_multivar_shp.dta created
+  file ecuador_multivar.dta     created
+
+. use "ecuador_multivar.dta", clear
+
+. 
+. * 3. CONFIGURACIÓN ESPACIAL (LA CORRECCIÓN)
+. di ">>> AJUSTANDO COORDENADAS..."
+>>> AJUSTANDO COORDENADAS...
+
+. * ERROR ANTERIOR: spset ID_STATA... (Stata se quejaba porque ya estaba listo)
+. * SOLUCIÓN: Usamos 'modify' para solo decirle que son Kilómetros.
+. spset, modify coordsys(latlong, kilometers)
+
+      Sp dataset: ecuador_multivar.dta
+Linked shapefile: ecuador_multivar_shp.dta
+            Data: Cross sectional
+ Spatial-unit ID: _ID
+     Coordinates: _CY, _CX (latitude-and-longitude, kilometers)
+
+
+. 
+. * Verificamos que todo esté en orden
+. spset
+
+      Sp dataset: ecuador_multivar.dta
+Linked shapefile: ecuador_multivar_shp.dta
+            Data: Cross sectional
+ Spatial-unit ID: _ID
+     Coordinates: _CY, _CX (latitude-and-longitude, kilometers)
+
+. 
+. * 4. MATRIZ DE PESOS (W)
+. di ">>> CREANDO MATRIZ W (DISTANCIA INVERSA)..."
+>>> CREANDO MATRIZ W (DISTANCIA INVERSA)...
+
+. * Creamos la matriz conectando todos contra todos (evita islas)
+. spmatrix create idistance W, replace
+
+. spmatrix normalize W, normalize(row)
+
+. 
+. * 5. MODELADO ECONOMÉTRICO
+. di ">>> 1. ESTADÍSTICAS DESCRIPTIVAS"
+>>> 1. ESTADÍSTICAS DESCRIPTIVAS
+
+. sum y_ingreso x_edad x_mujer x_superior x_agri x_desemp
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+   y_ingreso |        104    431.3146    153.2314          0   1043.467
+      x_edad |        104    33.45937    5.713259   22.84141   53.42401
+     x_mujer |        104    .5019272    .0379165   .3658739         .6
+  x_superior |        104    .1045894    .0616906          0   .2723477
+      x_agri |        104    .2594602     .166292   .0061748   .6877643
+-------------+---------------------------------------------------------
+    x_desemp |        104    .0128546    .0116729          0   .0488173
+
+. 
+. di ">>> 2. ESTIMACIÓN SDM (SPATIAL DURBIN MODEL)"
+>>> 2. ESTIMACIÓN SDM (SPATIAL DURBIN MODEL)
+
+. di ">>> Ejecutando regresión multivariable con efectos espaciales..."
+>>> Ejecutando regresión multivariable con efectos espaciales...
+
+. 
+. * MODELO DE MÁXIMA VEROSIMILITUD (ML)
+. * Variable Y: Ingreso
+. * Variables X: Edad, Mujer, Superior, Agricultura, Desempleo
+. * Dvarlag(W): ¿El ingreso de mis vecinos afecta mi ingreso?
+. * Ivarlag(W): ¿La educación/agricultura de mis vecinos me afecta?
+. spregress y_ingreso x_edad x_mujer x_superior x_agri x_desemp, ///
+>     ml dvarlag(W) ivarlag(W: x_superior x_agri) vce(robust)
+  (104 observations)
+  (104 observations (places) used)
+  (weighting matrix defines 104 places)
+
+Performing grid search ... finished 
+
+Optimizing concentrated log pseudolikelihood:
+
+Iteration 0:  Log pseudolikelihood = -634.95211  
+Iteration 1:  Log pseudolikelihood = -634.94848  
+Iteration 2:  Log pseudolikelihood = -634.94843  
+
+Optimizing unconcentrated log pseudolikelihood:
+
+Iteration 0:  Log pseudolikelihood = -634.94843  
+Iteration 1:  Log pseudolikelihood = -634.94843  
+
+Spatial autoregressive model                            Number of obs =    104
+Maximum likelihood estimates                            Wald chi2(8)  = 102.36
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -634.94843                       Pseudo R2     = 0.4900
+
+----------------------------------------------------------------------------------
+                 |               Robust
+       y_ingreso | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-----------------+----------------------------------------------------------------
+y_ingreso        |
+          x_edad |  -3.919547   2.106188    -1.86   0.063    -8.047599    .2085053
+         x_mujer |  -95.90222   304.2458    -0.32   0.753    -692.2131    500.4086
+      x_superior |   1643.388   250.6862     6.56   0.000     1152.052    2134.724
+          x_agri |  -88.04803   102.9157    -0.86   0.392     -289.759     113.663
+        x_desemp |  -1497.682   1085.814    -1.38   0.168    -3625.838    630.4738
+           _cons |   646.9688   500.0989     1.29   0.196     -333.207    1627.145
+-----------------+----------------------------------------------------------------
+W                |
+      x_superior |   1372.711   2526.167     0.54   0.587    -3578.485    6323.906
+          x_agri |  -623.2377   826.6433    -0.75   0.451    -2243.429    996.9535
+       y_ingreso |  -.3481451   .5102299    -0.68   0.495    -1.348177    .6518871
+-----------------+----------------------------------------------------------------
+ var(e.y_ingreso)|   11730.12   2703.653                      7466.387    18428.68
+----------------------------------------------------------------------------------
+Wald test of spatial terms:          chi2(3) = 2.72       Prob > chi2 = 0.4363
+
+. 
+. di ">>> 3. TABLA DE RESULTADOS FINAL (IMPACTOS)"
+>>> 3. TABLA DE RESULTADOS FINAL (IMPACTOS)
+
+. * ESTA ES LA TABLA PARA TU INFORME
+. estat impact
+
+progress   : 20%  40%  60%  80% 100% 
+
+Average impacts                                 Number of obs     =        104
+
+------------------------------------------------------------------------------
+             |            Delta-Method
+             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+direct       |
+      x_edad |  -3.929192   2.110509    -1.86   0.063    -8.065713    .2073294
+     x_mujer |  -96.13821   305.0082    -0.32   0.753    -693.9433    501.6668
+  x_superior |   1637.729   248.3266     6.60   0.000     1151.018     2124.44
+      x_agri |   -83.8595   101.7872    -0.82   0.410    -283.3587    115.6397
+    x_desemp |  -1501.367   1088.583    -1.38   0.168    -3634.951    632.2164
+-------------+----------------------------------------------------------------
+indirect     |
+      x_edad |   1.021829   1.234426     0.83   0.408    -1.397601    3.441259
+     x_mujer |   25.00179   84.49053     0.30   0.767    -140.5966    190.6002
+  x_superior |   599.4917   1783.227     0.34   0.737     -2895.57    4094.553
+      x_agri |  -443.7437   619.6473    -0.72   0.474     -1658.23    770.7427
+    x_desemp |   390.4469   516.4965     0.76   0.450    -621.8677    1402.762
+-------------+----------------------------------------------------------------
+total        |
+      x_edad |  -2.907363   1.945334    -1.49   0.135    -6.720147    .9054213
+     x_mujer |  -71.13642   226.7449    -0.31   0.754    -515.5484    373.2755
+  x_superior |   2237.221    1826.93     1.22   0.221    -1343.496    5817.938
+      x_agri |  -527.6032   641.7813    -0.82   0.411    -1785.471     730.265
+    x_desemp |   -1110.92   906.7253    -1.23   0.220    -2888.069    666.2285
+------------------------------------------------------------------------------
+
+. 
+. di ">>> MISIÓN CUMPLIDA <<<"
+>>> MISIÓN CUMPLIDA <<<
+
+. 
+end of do-file
+
+. do "C:\Users\Usuario\AppData\Local\Temp\STD6950_00000a.tmp"
+
+. * -----------------------------------------------------------------------------
+. * SCRIPT: 03_spatial_model_continental.do
+. * OBJETIVO: MODELO SDM (SIN GALÁPAGOS)
+. * -----------------------------------------------------------------------------
+. clear all
+
+. set more off
+
+. set scheme s1color
+
+. 
+. global project "D:\01_Capital_Workstation\Academic_Labs\Econometrics_Lab\2025_Spatial_Inequality_Ecuador"
+
+. global data_in   "$project\01_Data\Processed\Stata_Ready"
+
+. cd "$data_in"
+D:\01_Capital_Workstation\Academic_Labs\Econometrics_Lab\2025_Spatial_Inequality_Ecuador\01_Data\Processed\Stata_Ready
+
+. 
+. di ">>> CARGANDO DATA CONTINENTAL..."
+>>> CARGANDO DATA CONTINENTAL...
+
+. spshape2dta "ecuador_continental.shp", replace
+  (importing .shp file)
+  (importing .dbf file)
+  (creating _ID spatial-unit id)
+  (creating _CX coordinate)
+  (creating _CY coordinate)
+
+  file ecuador_continental_shp.dta created
+  file ecuador_continental.dta     created
+
+. use "ecuador_continental.dta", clear
+
+. 
+. * Configuración (Usamos modify porque spshape2dta ya hizo el setup inicial)
+. spset, modify coordsys(latlong, kilometers)
+
+      Sp dataset: ecuador_continental.dta
+Linked shapefile: ecuador_continental_shp.dta
+            Data: Cross sectional
+ Spatial-unit ID: _ID
+     Coordinates: _CY, _CX (latitude-and-longitude, kilometers)
+
+
+. 
+. di ">>> CREANDO MATRIZ DE VECINDAD..."
+>>> CREANDO MATRIZ DE VECINDAD...
+
+. * Ahora la matriz idistance es más pura porque no hay saltos de 1000km al océano
+. spmatrix create idistance W, replace
+
+. spmatrix normalize W, normalize(row)
+
+. 
+. di ">>> ESTIMANDO MODELO SDM (CONTINENTAL)..."
+>>> ESTIMANDO MODELO SDM (CONTINENTAL)...
+
+. spregress y_ingreso x_edad x_mujer x_superior x_agri x_desemp, ///
+>     ml dvarlag(W) ivarlag(W: x_superior x_agri) vce(robust)
+  (101 observations)
+  (101 observations (places) used)
+  (weighting matrix defines 101 places)
+
+Performing grid search ... finished 
+
+Optimizing concentrated log pseudolikelihood:
+
+Iteration 0:  Log pseudolikelihood = -588.21688  
+Iteration 1:  Log pseudolikelihood = -588.21529  
+Iteration 2:  Log pseudolikelihood = -588.21499  
+Iteration 3:  Log pseudolikelihood = -588.21499  
+
+Optimizing unconcentrated log pseudolikelihood:
+
+Iteration 0:  Log pseudolikelihood = -588.21499  
+Iteration 1:  Log pseudolikelihood = -588.21499  (backed up)
+
+Spatial autoregressive model                            Number of obs =    101
+Maximum likelihood estimates                            Wald chi2(8)  = 111.49
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -588.21499                       Pseudo R2     = 0.5223
+
+----------------------------------------------------------------------------------
+                 |               Robust
+       y_ingreso | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-----------------+----------------------------------------------------------------
+y_ingreso        |
+          x_edad |  -3.890449   1.593115    -2.44   0.015    -7.012897   -.7680006
+         x_mujer |   305.1796   234.8053     1.30   0.194    -155.0303    765.3895
+      x_superior |   1370.754   192.2574     7.13   0.000     993.9368    1747.572
+          x_agri |   34.81896   78.70197     0.44   0.658    -119.4341     189.072
+        x_desemp |   52.24945   840.1272     0.06   0.950     -1594.37    1698.869
+           _cons |   225.0821   382.5725     0.59   0.556    -524.7463    974.9105
+-----------------+----------------------------------------------------------------
+W                |
+      x_superior |   2028.712   1891.592     1.07   0.284    -1678.741    5736.165
+          x_agri |  -357.1045   615.3553    -0.58   0.562    -1563.179    848.9698
+       y_ingreso |  -.2335063   .4895676    -0.48   0.633    -1.193041    .7260285
+-----------------+----------------------------------------------------------------
+ var(e.y_ingreso)|   6691.737   1150.131                      4777.932    9372.118
+----------------------------------------------------------------------------------
+Wald test of spatial terms:          chi2(3) = 4.41       Prob > chi2 = 0.2206
+
+. 
+. di ">>> RESULTADOS DE IMPACTO..."
+>>> RESULTADOS DE IMPACTO...
+
+. estat impact
+
+progress   : 20%  40%  60%  80% 100% 
+
+Average impacts                                 Number of obs     =        101
+
+------------------------------------------------------------------------------
+             |            Delta-Method
+             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+direct       |
+      x_edad |  -3.895087   1.594406    -2.44   0.015    -7.020065    -.770109
+     x_mujer |   305.5434   235.0495     1.30   0.194    -155.1451    766.2319
+  x_superior |   1362.031   191.3098     7.12   0.000     987.0708    1736.992
+      x_agri |   36.68359   78.02259     0.47   0.638    -116.2379    189.6051
+    x_desemp |   52.31173   841.1313     0.06   0.950    -1596.275    1700.899
+-------------+----------------------------------------------------------------
+indirect     |
+      x_edad |   .7411111   1.294702     0.57   0.567    -1.796458     3.27868
+     x_mujer |  -58.13519   108.1004    -0.54   0.591     -270.008    153.7377
+  x_superior |   1393.906   1531.477     0.91   0.363    -1607.734    4395.547
+      x_agri |  -297.9596   497.3757    -0.60   0.549    -1272.798    676.8789
+    x_desemp |  -9.953259   161.1184    -0.06   0.951    -325.7394    305.8329
+-------------+----------------------------------------------------------------
+total        |
+      x_edad |  -3.153976   1.832938    -1.72   0.085    -6.746469    .4385177
+     x_mujer |   247.4082   216.5826     1.14   0.253    -177.0858    671.9022
+  x_superior |   2755.937   1568.885     1.76   0.079    -319.0216    5830.896
+      x_agri |   -261.276   516.0152    -0.51   0.613    -1272.647    750.0953
+    x_desemp |   42.35847   681.1262     0.06   0.950    -1292.624    1377.341
+------------------------------------------------------------------------------
+
+. 
+end of do-file
+
+. do "C:\Users\Usuario\AppData\Local\Temp\STD6950_00000b.tmp"
+
+. * -----------------------------------------------------------------------------
+. * SOCIO ESTRATÉGICO: ERICK CONDOY
+. * SCRIPT: 04_spatial_error_model.do
+. * OBJETIVO: MODELO DE ERROR ESPACIAL (SEM) - CONTINENTAL
+. * -----------------------------------------------------------------------------
+. clear all
+
+. set more off
+
+. set scheme s1color
+
+. 
+. global project "D:\01_Capital_Workstation\Academic_Labs\Econometrics_Lab\2025_Spatial_Inequality_Ecuador"
+
+. global data_in   "$project\01_Data\Processed\Stata_Ready"
+
+. cd "$data_in"
+D:\01_Capital_Workstation\Academic_Labs\Econometrics_Lab\2025_Spatial_Inequality_Ecuador\01_Data\Processed\Stata_Ready
+
+. 
+. * 1. Cargar Datos Continentales (Sin Galápagos)
+. spshape2dta "ecuador_continental.shp", replace
+  (importing .shp file)
+  (importing .dbf file)
+  (creating _ID spatial-unit id)
+  (creating _CX coordinate)
+  (creating _CY coordinate)
+
+  file ecuador_continental_shp.dta created
+  file ecuador_continental.dta     created
+
+. use "ecuador_continental.dta", clear
+
+. spset, modify coordsys(latlong, kilometers)
+
+      Sp dataset: ecuador_continental.dta
+Linked shapefile: ecuador_continental_shp.dta
+            Data: Cross sectional
+ Spatial-unit ID: _ID
+     Coordinates: _CY, _CX (latitude-and-longitude, kilometers)
+
+
+. 
+. * 2. Matriz W
+. spmatrix create idistance W, replace
+
+. spmatrix normalize W, normalize(row)
+
+. 
+. * 3. ESTIMACIÓN SEM (SPATIAL ERROR MODEL)
+. di ">>> EJECUTANDO MODELO DE ERROR ESPACIAL (SEM)..."
+>>> EJECUTANDO MODELO DE ERROR ESPACIAL (SEM)...
+
+. di "Hipótesis: Los errores (choques no observados) están correlacionados espacialmente."
+Hipótesis: Los errores (choques no observados) están correlacionados espacialmente.
+
+. 
+. * Sintaxis: ml errorlag(W)
+. * Nótese que NO usamos dvarlag ni ivarlag. Aquí el espacio está en el ERROR.
+. spregress y_ingreso x_edad x_mujer x_superior x_agri x_desemp, ///
+>     ml errorlag(W) vce(robust)
+  (101 observations)
+  (101 observations (places) used)
+  (weighting matrix defines 101 places)
+
+Performing grid search ... finished 
+
+Optimizing concentrated log pseudolikelihood:
+
+Iteration 0:  Log pseudolikelihood = -590.30058  
+Iteration 1:  Log pseudolikelihood = -590.29969  
+Iteration 2:  Log pseudolikelihood = -590.29963  
+
+Optimizing unconcentrated log pseudolikelihood:
+
+Iteration 0:  Log pseudolikelihood = -590.29963  
+Iteration 1:  Log pseudolikelihood = -590.29963  (backed up)
+
+Spatial autoregressive model                            Number of obs =    101
+Maximum likelihood estimates                            Wald chi2(5)  = 102.77
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -590.29963                       Pseudo R2     = 0.5038
+
+----------------------------------------------------------------------------------
+                 |               Robust
+       y_ingreso | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-----------------+----------------------------------------------------------------
+y_ingreso        |
+          x_edad |  -3.774613   1.621995    -2.33   0.020    -6.953664   -.5955613
+         x_mujer |    251.626   237.9333     1.06   0.290    -214.7147    717.9668
+      x_superior |    1372.22   191.4567     7.17   0.000     996.9721    1747.469
+          x_agri |   18.27213   76.74786     0.24   0.812    -132.1509    168.6952
+        x_desemp |  -17.62378    843.562    -0.02   0.983    -1670.975    1635.727
+           _cons |   269.8281   132.7339     2.03   0.042     9.674462    529.9817
+-----------------+----------------------------------------------------------------
+W                |
+     e.y_ingreso |  -.0229797   .4560785    -0.05   0.960    -.9168772    .8709177
+-----------------+----------------------------------------------------------------
+ var(e.y_ingreso)|    6982.84   1166.015                      5033.801    9686.528
+----------------------------------------------------------------------------------
+Wald test of spatial terms:          chi2(1) = 0.00       Prob > chi2 = 0.9598
+
+. 
+. di ">>> INTERPRETACIÓN:"
+>>> INTERPRETACIÓN:
+
+. di "Si Lambda (en la tabla /Spatial error) es significativo,"
+Si Lambda (en la tabla /Spatial error) es significativo,
+
+. di "significa que hay variables omitidas compartidas entre vecinos."
+significa que hay variables omitidas compartidas entre vecinos.
+
+. 
+. * 4. COMPARACIÓN DE MODELOS (AIC/BIC)
+. * Guardamos este modelo para comparar
+. estimates store modelo_sem
+
+. 
+. * Corremos el modelo SAR (Lag) para comparar
+. quietly spregress y_ingreso x_edad x_mujer x_superior x_agri x_desemp, ///
+>     ml dvarlag(W) vce(robust)
+
+. estimates store modelo_sar
+
+. 
+. di ">>> ¿CUÁL ES MEJOR? (Menor AIC/BIC gana)"
+>>> ¿CUÁL ES MEJOR? (Menor AIC/BIC gana)
+
+. estat ic
+
+Akaike's information criterion and Bayesian information criterion
+
+-----------------------------------------------------------------------------
+       Model |          N   ll(null)  ll(model)      df        AIC        BIC
+-------------+---------------------------------------------------------------
+  modelo_sar |        101          .   -589.958       8   1195.916   1216.837
+-----------------------------------------------------------------------------
+Note: BIC uses N = number of observations. See [R] IC note.
+
+. 
+end of do-file
+
+. do "C:\Users\Usuario\AppData\Local\Temp\STD6950_00000c.tmp"
+
+. * -----------------------------------------------------------------------------
+. * SOCIO ESTRATÉGICO: ERICK CONDOY
+. * SCRIPT: 05_multilevel_final.do
+. * OBJETIVO: MODELOS MIXTOS (MULTINIVEL) - LA PRUEBA DE HIPÓTESIS
+. * -----------------------------------------------------------------------------
+. clear all
+
+. set more off
+
+. set scheme s1color
+
+. 
+. * 1. CARGA DE LA BASE MAESTRA
+. * Asegúrate de que la ruta sea correcta según tu PC
+. use "D:\01_Capital_Workstation\Academic_Labs\Econometrics_Lab\2025_Spatial_Inequality_Ecuador\01_Data\Processed\Stata_Ready\BA
+> SE_ECONOMETRICA_MULTINIVEL_V2.dta", clear
+
+. 
+. * -----------------------------------------------------------------------------
+. * 2. LIMPIEZA PRE-MODELO (DATA WRANGLING)
+. * -----------------------------------------------------------------------------
+. di ">>> PREPARANDO VARIABLES..."
+>>> PREPARANDO VARIABLES...
+
+. 
+. * A. Variable Dependiente: Ingreso Laboral
+. * El ingreso suele tener distribución asimétrica. Usamos Logaritmo.
+. * Filtramos ingresos $0 o irreales (menores a $10)
+. drop if y_salario < 10
+(12 observations deleted)
+
+. gen ln_salario = ln(y_salario)
+
+. label var ln_salario "Logaritmo del Ingreso Laboral"
+
+. 
+. * B. Variable Nivel 1: Sexo (Dummy)
+. * A veces viene como 1=Hombre, 2=Mujer. Lo pasamos a 0=Hombre, 1=Mujer
+. capture destring sexo, replace
+
+. recode sexo (1=0) (2=1), gen(d_mujer)
+(22,854 differences between sexo and d_mujer)
+
+. label var d_mujer "Mujer (1=Sí)"
+
+. 
+. * C. Variable Nivel 1: Educación
+. * Nivel educativo (p10a). Asumimos que es categórica.
+. capture destring nivel_edu, replace
+
+. 
+. * D. Variable Nivel 2: Score de Oportunidad (Nuestra creación)
+. * Estandarizamos para interpretar mejor (Media 0, Desviación 1)
+. egen z_score_opp = std(m_score_oportunidad)
+
+. label var z_score_opp "Score de Oportunidad (Z-Score)"
+
+. 
+. * E. Variable de Agrupación: Región (Provincia)
+. capture destring region_id, replace
+
+. 
+. * -----------------------------------------------------------------------------
+. * 3. MODELO 0: EL MODELO NULO (ICC)
+. * -----------------------------------------------------------------------------
+. di ">>> ESTIMANDO MODELO NULO (¿Importa la geografía?)..."
+>>> ESTIMANDO MODELO NULO (¿Importa la geografía?)...
+
+. * Sin variables, solo interceptos aleatorios por región
+. mixed ln_salario || region_id:
+
+Performing EM optimization ...
+
+Performing gradient-based optimization: 
+Iteration 0:  Log likelihood = -29059.595  
+Iteration 1:  Log likelihood = -29059.595  (backed up)
+
+Computing standard errors ...
+
+Mixed-effects ML regression                          Number of obs    = 22,854
+Group variable: region_id                            Number of groups =     24
+                                                     Obs per group:
+                                                                  min =    166
+                                                                  avg =  952.2
+                                                                  max =  3,807
+                                                     Wald chi2(0)     =      .
+Log likelihood = -29059.595                          Prob > chi2      =      .
+
+------------------------------------------------------------------------------
+  ln_salario | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |   5.974505   .0450423   132.64   0.000     5.886223    6.062786
+------------------------------------------------------------------------------
+
+------------------------------------------------------------------------------
+  Random-effects parameters  |   Estimate   Std. err.     [95% conf. interval]
+-----------------------------+------------------------------------------------
+region_id: Identity          |
+                  var(_cons) |   .0469226   .0140686      .0260718    .0844489
+-----------------------------+------------------------------------------------
+               var(Residual) |   .7418452   .0069435      .7283604    .7555797
+------------------------------------------------------------------------------
+LR test vs. linear model: chibar2(01) = 827.60        Prob >= chibar2 = 0.0000
+
+. 
+. * Calcular ICC (Coeficiente de Correlación Intraclase)
+. * Nos dice: ¿Qué % de la variación del sueldo se debe SOLO a vivir en otra provincia?
+. estat icc
+
+Intraclass correlation
+
+------------------------------------------------------------------------------
+                       Level |        ICC   Std. err.     [95% conf. interval]
+-----------------------------+------------------------------------------------
+                   region_id |   .0594885   .0167839      .0339411    .1022303
+------------------------------------------------------------------------------
+
+. 
+. * -----------------------------------------------------------------------------
+. * 4. MODELO 1: CAPITAL HUMANO (NIVEL 1)
+. * -----------------------------------------------------------------------------
+. di ">>> ESTIMANDO MODELO DE CAPITAL HUMANO..."
+>>> ESTIMANDO MODELO DE CAPITAL HUMANO...
+
+. * Controlamos por quién eres tú (Edad, Sexo, Educación)
+. mixed ln_salario edad d_mujer i.nivel_edu || region_id: , mle
+
+Performing EM optimization ...
+
+Performing gradient-based optimization: 
+Iteration 0:  Log likelihood = -27529.973  
+Iteration 1:  Log likelihood = -27529.973  
+
+Computing standard errors ...
+
+Mixed-effects ML regression                         Number of obs    =  22,854
+Group variable: region_id                           Number of groups =      24
+                                                    Obs per group:
+                                                                 min =     166
+                                                                 avg =   952.2
+                                                                 max =   3,807
+                                                    Wald chi2(10)    = 3273.48
+Log likelihood = -27529.973                         Prob > chi2      =  0.0000
+
+------------------------------------------------------------------------------
+  ln_salario | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+        edad |  -.0075347   .0004758   -15.83   0.000    -.0084673   -.0066021
+     d_mujer |  -.4720187   .0121387   -38.89   0.000    -.4958102   -.4482272
+             |
+   nivel_edu |
+          2  |   .1070746   .2234729     0.48   0.632    -.3309242    .5450733
+          4  |    .398883   .0603971     6.60   0.000     .2805068    .5172592
+          5  |   .1952379   .0731827     2.67   0.008     .0518024    .3386734
+          6  |   .6233141   .0602903    10.34   0.000     .5051473    .7414809
+          7  |   .3863187   .0636518     6.07   0.000     .2615634    .5110739
+          8  |   .8667264   .0653635    13.26   0.000     .7386163    .9948364
+          9  |   .9399455   .0614778    15.29   0.000     .8194511     1.06044
+         10  |   1.625016   .0837779    19.40   0.000     1.460814    1.789218
+             |
+       _cons |   5.833422   .0774343    75.33   0.000     5.681653     5.98519
+------------------------------------------------------------------------------
+
+------------------------------------------------------------------------------
+  Random-effects parameters  |   Estimate   Std. err.     [95% conf. interval]
+-----------------------------+------------------------------------------------
+region_id: Identity          |
+                  var(_cons) |   .0391457   .0117863      .0216969    .0706269
+-----------------------------+------------------------------------------------
+               var(Residual) |   .6489322   .0060738      .6371362    .6609466
+------------------------------------------------------------------------------
+LR test vs. linear model: chibar2(01) = 690.60        Prob >= chibar2 = 0.0000
+
+. estimates store m1_human
+
+. 
+. * -----------------------------------------------------------------------------
+. * 5. MODELO 2: GEOMARKETING (LA TESIS)
+. * -----------------------------------------------------------------------------
+. di ">>> ESTIMANDO MODELO FINAL (IMPACTO DEL ENTORNO)..."
+>>> ESTIMANDO MODELO FINAL (IMPACTO DEL ENTORNO)...
+
+. * Añadimos z_score_opp (Nivel 2) para ver si "vivir bien" paga más
+. mixed ln_salario edad d_mujer i.nivel_edu z_score_opp || region_id: , mle
+
+Performing EM optimization ...
+
+Performing gradient-based optimization: 
+Iteration 0:  Log likelihood = -27490.466  
+Iteration 1:  Log likelihood = -27490.466  
+
+Computing standard errors ...
+
+Mixed-effects ML regression                         Number of obs    =  22,854
+Group variable: region_id                           Number of groups =      24
+                                                    Obs per group:
+                                                                 min =     166
+                                                                 avg =   952.2
+                                                                 max =   3,807
+                                                    Wald chi2(11)    = 3364.08
+Log likelihood = -27490.466                         Prob > chi2      =  0.0000
+
+------------------------------------------------------------------------------
+  ln_salario | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+        edad |  -.0074058   .0004752   -15.58   0.000    -.0083372   -.0064744
+     d_mujer |   -.480453    .012154   -39.53   0.000    -.5042743   -.4566316
+             |
+   nivel_edu |
+          2  |   .1063123    .223071     0.48   0.634    -.3308988    .5435234
+          4  |   .4005444    .060289     6.64   0.000     .2823803    .5187086
+          5  |   .1968602   .0730513     2.69   0.007     .0536822    .3400382
+          6  |   .6202075   .0601831    10.31   0.000     .5022508    .7381641
+          7  |   .3812304     .06354     6.00   0.000     .2566943    .5057664
+          8  |   .8523932   .0652653    13.06   0.000     .7244756    .9803109
+          9  |   .9253361    .061389    15.07   0.000     .8050158    1.045656
+         10  |   1.606596   .0836525    19.21   0.000      1.44264    1.770552
+             |
+ z_score_opp |  -.1041045   .0116833    -8.91   0.000    -.1270033   -.0812057
+       _cons |   5.790098   .0791623    73.14   0.000     5.634942    5.945253
+------------------------------------------------------------------------------
+
+------------------------------------------------------------------------------
+  Random-effects parameters  |   Estimate   Std. err.     [95% conf. interval]
+-----------------------------+------------------------------------------------
+region_id: Identity          |
+                  var(_cons) |   .0454376   .0135925      .0252802    .0816677
+-----------------------------+------------------------------------------------
+               var(Residual) |   .6465925   .0060519      .6348391    .6585635
+------------------------------------------------------------------------------
+LR test vs. linear model: chibar2(01) = 760.31        Prob >= chibar2 = 0.0000
+
+. estimates store m2_context
+
+. 
+. * -----------------------------------------------------------------------------
+. * 6. TABLA DE RESULTADOS PROFESIONAL
+. * -----------------------------------------------------------------------------
+. esttab m1_human m2_context, ///
+>     cells(b(star fmt(3)) se(par fmt(3))) ///
+>     star(* 0.05 ** 0.01 *** 0.001) ///
+>     stats(N ll bic, fmt(0 2 2) labels("Obs" "Log Likelihood" "BIC")) ///
+>     legend label title("Determinantes Multinivel del Salario en Ecuador") ///
+>     varlabels(z_score_opp "Score de Oportunidad (Nivel 2)" d_mujer "Mujer" edad "Edad")
+
+Determinantes Multinivel del Salario en Ecuador
+----------------------------------------------------
+                              (1)             (2)   
+                     Logaritmo ~l    Logaritmo ~l   
+                             b/se            b/se   
+----------------------------------------------------
+Logaritmo del Ingr~l                                
+Edad                       -0.008***       -0.007***
+                          (0.000)         (0.000)   
+Mujer                      -0.472***       -0.480***
+                          (0.012)         (0.012)   
+nivel_edu=1                 0.000           0.000   
+                              (.)             (.)   
+nivel_edu=2                 0.107           0.106   
+                          (0.223)         (0.223)   
+nivel_edu=4                 0.399***        0.401***
+                          (0.060)         (0.060)   
+nivel_edu=5                 0.195**         0.197** 
+                          (0.073)         (0.073)   
+nivel_edu=6                 0.623***        0.620***
+                          (0.060)         (0.060)   
+nivel_edu=7                 0.386***        0.381***
+                          (0.064)         (0.064)   
+nivel_edu=8                 0.867***        0.852***
+                          (0.065)         (0.065)   
+nivel_edu=9                 0.940***        0.925***
+                          (0.061)         (0.061)   
+nivel_edu=10                1.625***        1.607***
+                          (0.084)         (0.084)   
+Score de Oportuni~2)                       -0.104***
+                                          (0.012)   
+_cons                       5.833***        5.790***
+                          (0.077)         (0.079)   
+----------------------------------------------------
+lns1_1_1                                            
+_cons                      -1.620***       -1.546***
+                          (0.151)         (0.150)   
+----------------------------------------------------
+lnsig_e                                             
+_cons                      -0.216***       -0.218***
+                          (0.005)         (0.005)   
+----------------------------------------------------
+Obs                         22854           22854   
+Log Likelihood          -27529.97       -27490.47   
+BIC                      55190.43        55121.45   
+----------------------------------------------------
+* p<0.05, ** p<0.01, *** p<0.001
+
+. 
+end of do-file
+
+. summarize y_salario edad d_mujer z_score_opp, separator(0)
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+   y_salario |     22,854     2179.29    40724.86         10     999999
+        edad |     22,854     43.0179    14.11912         18         94
+     d_mujer |     22,854    .2847204     .451291          0          1
+ z_score_opp |     22,854   -1.24e-11           1  -.6855592   2.241263
+
+. tabulate nivel_edu
+
+  nivel_edu |      Freq.     Percent        Cum.
+------------+-----------------------------------
+          1 |        186        0.81        0.81
+          2 |         14        0.06        0.88
+          4 |      5,338       23.36       24.23
+          5 |        404        1.77       26.00
+          6 |      9,106       39.84       65.84
+          7 |      2,515       11.00       76.85
+          8 |      1,050        4.59       81.44
+          9 |      4,051       17.73       99.17
+         10 |        190        0.83      100.00
+------------+-----------------------------------
+      Total |     22,854      100.00
+
+. do "C:\Users\Usuario\AppData\Local\Temp\STD6950_00000d.tmp"
+
+. * -----------------------------------------------------------
+. * PROTOCOLO DE LIMPIEZA DE OUTLIERS (AUDITORÍA DE CALIDAD)
+. * -----------------------------------------------------------
+. use "D:\01_Capital_Workstation\Academic_Labs\Econometrics_Lab\2025_Spatial_Inequality_Ecuador\01_Data\Processed\Stata_Ready\BA
+> SE_ECONOMETRICA_MULTINIVEL_V2.dta", clear
+
+. 
+. * 1. DIAGNÓSTICO
+. count if y_salario == 999999
+  38
+
+. di "-> Se encontraron " r(N) " casos con código de error 999999."
+-> Se encontraron 38 casos con código de error 999999.
+
+. 
+. * 2. CIRUGÍA (Winsorización Lógica)
+. * Eliminamos ingresos absurdos (ej. mayores a $12,000/mes que es salario de Presidente/Gerente Multinacional)
+. * Esto elimina los 999999 y otros errores de digitación.
+. drop if y_salario > 12000 
+(40 observations deleted)
+
+. drop if y_salario < 40  /* Eliminamos también propinas o errores cercanos a cero */
+(348 observations deleted)
+
+. 
+. * 3. VERIFICACIÓN
+. summarize y_salario, detail
+
+                          y_salario
+-------------------------------------------------------------
+      Percentiles      Smallest
+ 1%           50             40
+ 5%          100             40
+10%          150             40       Obs              22,478
+25%          280             40       Sum of wgt.      22,478
+
+50%          460                      Mean           523.4499
+                        Largest       Std. dev.      421.7271
+75%          600           8000
+90%          958           8030       Variance       177853.7
+95%         1230          10000       Skewness       4.411956
+99%         2100          10120       Kurtosis       52.53122
+
+. 
+. * 4. RE-CALCULAR LOGARITMO (Con la base limpia)
+. cap drop ln_salario
+
+. gen ln_salario = ln(y_salario)
+
+. 
+. * -----------------------------------------------------------
+. * 5. RE-ESTIMACIÓN DEL MODELO (COEFICIENTES LIMPIOS)
+. * -----------------------------------------------------------
+. 
+. * Modelo 1: Capital Humano
+. mixed ln_salario edad d_mujer i.nivel_edu || region_id: , mle
+variable d_mujer not found
+r(111);
+
+end of do-file
+
+r(111);
+
+. do "C:\Users\Usuario\AppData\Local\Temp\STD6950_00000e.tmp"
+
+. * -----------------------------------------------------------
+. * CORRECCIÓN: RE-GENERAR VARIABLES Y ESTIMAR
+. * -----------------------------------------------------------
+. 
+. * 1. Recrear variable Mujer (1=Mujer, 0=Hombre)
+. * La base original tiene la variable 'sexo' (1=Hombre, 2=Mujer)
+. capture drop d_mujer
+
+. recode sexo (1=0) (2=1), gen(d_mujer)
+(22,478 differences between sexo and d_mujer)
+
+. label var d_mujer "Mujer (Dummy)"
+
+. 
+. * 2. Asegurar que Educación sea categórica
+. destring nivel_edu, replace
+nivel_edu already numeric; no replace
+
+. 
+. * 3. Re-crear Logaritmo (por si acaso)
+. capture drop ln_salario
+
+. gen ln_salario = ln(y_salario)
+
+. 
+. * -----------------------------------------------------------
+. * 4. MODELO FINAL (AUDITADO)
+. * -----------------------------------------------------------
+. di ">>> ESTIMANDO MODELOS CON DATA LIMPIA ($523 promedio)..."
+>>> ESTIMANDO MODELOS CON DATA LIMPIA ($523 promedio)...
+
+. 
+. * Modelo 1: Capital Humano
+. mixed ln_salario edad d_mujer i.nivel_edu || region_id: , mle
+
+Performing EM optimization ...
+
+Performing gradient-based optimization: 
+Iteration 0:  Log likelihood = -23348.842  
+Iteration 1:  Log likelihood = -23348.842  
+
+Computing standard errors ...
+
+Mixed-effects ML regression                         Number of obs    =  22,478
+Group variable: region_id                           Number of groups =      24
+                                                    Obs per group:
+                                                                 min =     164
+                                                                 avg =   936.6
+                                                                 max =   3,774
+                                                    Wald chi2(10)    = 3271.75
+Log likelihood = -23348.842                         Prob > chi2      =  0.0000
+
+------------------------------------------------------------------------------
+  ln_salario | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+        edad |  -.0067383   .0004086   -16.49   0.000    -.0075392   -.0059375
+     d_mujer |  -.3825383   .0104764   -36.51   0.000    -.4030715    -.362005
+             |
+   nivel_edu |
+          2  |  -.0304132   .1898283    -0.16   0.873    -.4024699    .3416434
+          4  |   .3399548   .0530929     6.40   0.000     .2358945    .4440151
+          5  |   .1354096   .0636614     2.13   0.033     .0106356    .2601836
+          6  |   .5322652   .0529619    10.05   0.000     .4284618    .6360685
+          7  |   .3191828   .0556817     5.73   0.000     .2100487    .4283169
+          8  |   .7705507   .0571323    13.49   0.000     .6585735    .8825279
+          9  |   .8077682   .0539279    14.98   0.000     .7020714    .9134649
+         10  |   1.497365   .0723269    20.70   0.000     1.355606    1.639123
+             |
+       _cons |   5.887059   .0694472    84.77   0.000     5.750945    6.023173
+------------------------------------------------------------------------------
+
+------------------------------------------------------------------------------
+  Random-effects parameters  |   Estimate   Std. err.     [95% conf. interval]
+-----------------------------+------------------------------------------------
+region_id: Identity          |
+                  var(_cons) |   .0359655   .0107403      .0200305    .0645772
+-----------------------------+------------------------------------------------
+               var(Residual) |    .465592   .0043942      .4570588    .4742846
+------------------------------------------------------------------------------
+LR test vs. linear model: chibar2(01) = 882.14        Prob >= chibar2 = 0.0000
+
+. estimates store m1_final
+
+. 
+. * Modelo 2: Contexto (La Tesis)
+. mixed ln_salario edad d_mujer i.nivel_edu z_score_opp || region_id: , mle
+variable z_score_opp not found
+r(111);
+
+end of do-file
+
+r(111);
+
+. do "C:\Users\Usuario\AppData\Local\Temp\STD6950_00000f.tmp"
+
+. * -----------------------------------------------------------
+. * PROTOCOLO DE RECUPERACIÓN Y ESTIMACIÓN FINAL
+. * -----------------------------------------------------------
+. use "D:\01_Capital_Workstation\Academic_Labs\Econometrics_Lab\2025_Spatial_Inequality_Ecuador\01_Data\Processed\Stata_Ready\BA
+> SE_ECONOMETRICA_MULTINIVEL_V2.dta", clear
+
+. 
+. * 1. LIMPIEZA (Repetimos para asegurar)
+. drop if y_salario > 12000 
+(40 observations deleted)
+
+. drop if y_salario < 40
+(348 observations deleted)
+
+. 
+. * 2. RE-CREAR VARIABLES (Aquí estaba el fallo)
+. * Mujer
+. capture drop d_mujer
+
+. recode sexo (1=0) (2=1), gen(d_mujer)
+(22,478 differences between sexo and d_mujer)
+
+. 
+. * Logaritmo
+. capture drop ln_salario
+
+. gen ln_salario = ln(y_salario)
+
+. 
+. * Educación
+. destring nivel_edu, replace
+nivel_edu already numeric; no replace
+
+. 
+. * ---> ¡LA VARIABLE FALTANTE! <---
+. * Creamos el Z-Score a partir de la variable original de Python
+. egen z_score_opp = std(m_score_oportunidad)
+
+. label var z_score_opp "Score Oportunidad (Estandarizado)"
+
+. 
+. * -----------------------------------------------------------
+. * 3. ESTIMACIÓN DE MODELOS (AHORA SÍ)
+. * -----------------------------------------------------------
+. di ">>> CORRIENDO MODELOS FINALES..."
+>>> CORRIENDO MODELOS FINALES...
+
+. 
+. * Modelo 1: Capital Humano
+. mixed ln_salario edad d_mujer i.nivel_edu || region_id: , mle
+
+Performing EM optimization ...
+
+Performing gradient-based optimization: 
+Iteration 0:  Log likelihood = -23348.842  
+Iteration 1:  Log likelihood = -23348.842  
+
+Computing standard errors ...
+
+Mixed-effects ML regression                         Number of obs    =  22,478
+Group variable: region_id                           Number of groups =      24
+                                                    Obs per group:
+                                                                 min =     164
+                                                                 avg =   936.6
+                                                                 max =   3,774
+                                                    Wald chi2(10)    = 3271.75
+Log likelihood = -23348.842                         Prob > chi2      =  0.0000
+
+------------------------------------------------------------------------------
+  ln_salario | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+        edad |  -.0067383   .0004086   -16.49   0.000    -.0075392   -.0059375
+     d_mujer |  -.3825383   .0104764   -36.51   0.000    -.4030715    -.362005
+             |
+   nivel_edu |
+          2  |  -.0304132   .1898283    -0.16   0.873    -.4024699    .3416434
+          4  |   .3399548   .0530929     6.40   0.000     .2358945    .4440151
+          5  |   .1354096   .0636614     2.13   0.033     .0106356    .2601836
+          6  |   .5322652   .0529619    10.05   0.000     .4284618    .6360685
+          7  |   .3191828   .0556817     5.73   0.000     .2100487    .4283169
+          8  |   .7705507   .0571323    13.49   0.000     .6585735    .8825279
+          9  |   .8077682   .0539279    14.98   0.000     .7020714    .9134649
+         10  |   1.497365   .0723269    20.70   0.000     1.355606    1.639123
+             |
+       _cons |   5.887059   .0694472    84.77   0.000     5.750945    6.023173
+------------------------------------------------------------------------------
+
+------------------------------------------------------------------------------
+  Random-effects parameters  |   Estimate   Std. err.     [95% conf. interval]
+-----------------------------+------------------------------------------------
+region_id: Identity          |
+                  var(_cons) |   .0359655   .0107403      .0200305    .0645772
+-----------------------------+------------------------------------------------
+               var(Residual) |    .465592   .0043942      .4570588    .4742846
+------------------------------------------------------------------------------
+LR test vs. linear model: chibar2(01) = 882.14        Prob >= chibar2 = 0.0000
+
+. estimates store m1_final
+
+. 
+. * Modelo 2: Contexto (La Tesis)
+. mixed ln_salario edad d_mujer i.nivel_edu z_score_opp || region_id: , mle
+
+Performing EM optimization ...
+
+Performing gradient-based optimization: 
+Iteration 0:  Log likelihood = -23295.954  
+Iteration 1:  Log likelihood = -23295.954  (backed up)
+
+Computing standard errors ...
+
+Mixed-effects ML regression                         Number of obs    =  22,478
+Group variable: region_id                           Number of groups =      24
+                                                    Obs per group:
+                                                                 min =     164
+                                                                 avg =   936.6
+                                                                 max =   3,774
+                                                    Wald chi2(11)    = 3393.42
+Log likelihood = -23295.954                         Prob > chi2      =  0.0000
+
+------------------------------------------------------------------------------
+  ln_salario | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+        edad |  -.0066125   .0004078   -16.21   0.000    -.0074118   -.0058132
+     d_mujer |  -.3910585   .0104838   -37.30   0.000    -.4116063   -.3705107
+             |
+   nivel_edu |
+          2  |  -.0315144   .1893694    -0.17   0.868    -.4026717    .3396428
+          4  |   .3412092   .0529648     6.44   0.000     .2374002    .4450182
+          5  |   .1365882   .0635075     2.15   0.031     .0121157    .2610607
+          6  |   .5287011    .052835    10.01   0.000     .4251463    .6322558
+          7  |   .3136294   .0555497     5.65   0.000      .204754    .4225047
+          8  |   .7560134   .0570113    13.26   0.000     .6442733    .8677535
+          9  |   .7928679   .0538168    14.73   0.000     .6873888    .8983469
+         10  |   1.478852   .0721742    20.49   0.000     1.337393    1.620311
+             |
+ z_score_opp |   -.102685   .0099626   -10.31   0.000    -.1222114   -.0831586
+       _cons |   5.844532   .0709834    82.34   0.000     5.705407    5.983657
+------------------------------------------------------------------------------
+
+------------------------------------------------------------------------------
+  Random-effects parameters  |   Estimate   Std. err.     [95% conf. interval]
+-----------------------------+------------------------------------------------
+region_id: Identity          |
+                  var(_cons) |    .041114   .0122138       .022968    .0735964
+-----------------------------+------------------------------------------------
+               var(Residual) |   .4633396   .0043729      .4548476      .47199
+------------------------------------------------------------------------------
+LR test vs. linear model: chibar2(01) = 981.90        Prob >= chibar2 = 0.0000
+
+. estimates store m2_final
+
+. 
+. * -----------------------------------------------------------
+. * 4. SALIDA DE DATOS PARA TU INFORME
+. * -----------------------------------------------------------
+. * Estadísticos Descriptivos (Para verificar la media de $500 aprox)
+. summarize y_salario
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+   y_salario |     22,478    523.4499    421.7271         40      10120
+
+. 
+. * Tabla de Regresión Final
+. esttab m1_final m2_final, cells(b(star fmt(4)) se(par fmt(4))) stats(N ll bic)
+
+--------------------------------------------
+                      (1)             (2)   
+               ln_salario      ln_salario   
+                     b/se            b/se   
+--------------------------------------------
+ln_salario                                  
+edad              -0.0067***      -0.0066***
+                 (0.0004)        (0.0004)   
+d_mujer           -0.3825***      -0.3911***
+                 (0.0105)        (0.0105)   
+1.nivel_edu        0.0000          0.0000   
+                      (.)             (.)   
+2.nivel_edu       -0.0304         -0.0315   
+                 (0.1898)        (0.1894)   
+4.nivel_edu        0.3400***       0.3412***
+                 (0.0531)        (0.0530)   
+5.nivel_edu        0.1354*         0.1366*  
+                 (0.0637)        (0.0635)   
+6.nivel_edu        0.5323***       0.5287***
+                 (0.0530)        (0.0528)   
+7.nivel_edu        0.3192***       0.3136***
+                 (0.0557)        (0.0555)   
+8.nivel_edu        0.7706***       0.7560***
+                 (0.0571)        (0.0570)   
+9.nivel_edu        0.8078***       0.7929***
+                 (0.0539)        (0.0538)   
+10.nivel_edu       1.4974***       1.4789***
+                 (0.0723)        (0.0722)   
+z_score_opp                       -0.1027***
+                                 (0.0100)   
+_cons              5.8871***       5.8445***
+                 (0.0694)        (0.0710)   
+--------------------------------------------
+lns1_1_1                                    
+_cons             -1.6626***      -1.5957***
+                 (0.1493)        (0.1485)   
+--------------------------------------------
+lnsig_e                                     
+_cons             -0.3822***      -0.3846***
+                 (0.0047)        (0.0047)   
+--------------------------------------------
+N              22478.0000      22478.0000   
+ll            -23348.8423     -23295.9535   
+bic            46827.9484      46732.1911   
+--------------------------------------------
+
+. 
+end of do-file
+
+. do "C:\Users\Usuario\AppData\Local\Temp\STD6950_00000g.tmp"
+
+. * -----------------------------------------------------------
+. * AUDITORÍA FORENSE DE VARIABLES (SANITY CHECK)
+. * -----------------------------------------------------------
+. use "D:\01_Capital_Workstation\Academic_Labs\Econometrics_Lab\2025_Spatial_Inequality_Ecuador\01_Data\Processed\Stata_Ready\BA
+> SE_ECONOMETRICA_MULTINIVEL_V2.dta", clear
+
+. 
+. * 1. AUDITORÍA DE EDAD (La PEA)
+. * -----------------------------------------------------------
+. di ">>> DIAGNÓSTICO EDAD:"
+>>> DIAGNÓSTICO EDAD:
+
+. summarize edad, detail
+
+                            edad
+-------------------------------------------------------------
+      Percentiles      Smallest
+ 1%           19             18
+ 5%           22             18
+10%           24             18       Obs              22,866
+25%           31             18       Sum of wgt.      22,866
+
+50%           42                      Mean           43.02383
+                        Largest       Std. dev.      14.12411
+75%           53             92
+90%           62             93       Variance       199.4905
+95%           67             94       Skewness       .2859488
+99%           76             94       Kurtosis       2.360253
+
+. * Histograma para ver la distribución
+. hist edad, title("Distribución de Edad (Original)") name(gr_edad, replace)
+(bin=43, start=18, width=1.7674419)
+
+. 
+. * ACCIÓN CORRECTIVA:
+. * Cortamos en 65 años (Jubilación IESS) o 70? 
+. * Recomendación Tesis: Cortar en 65 para analizar "Fuerza Laboral Activa".
+. drop if edad > 65
+(1,391 observations deleted)
+
+. di "-> Se eliminaron personas mayores a 65 años (Jubilados)."
+-> Se eliminaron personas mayores a 65 años (Jubilados).
+
+. 
+. 
+. * 2. AUDITORÍA DE EDUCACIÓN (¿Quiénes están en la base?)
+. * -----------------------------------------------------------
+. di ">>> DIAGNÓSTICO EDUCACIÓN:"
+>>> DIAGNÓSTICO EDUCACIÓN:
+
+. tab nivel_edu
+
+  nivel_edu |      Freq.     Percent        Cum.
+------------+-----------------------------------
+          1 |        125        0.58        0.58
+          2 |         11        0.05        0.63
+          4 |      4,565       21.26       21.89
+          5 |        403        1.88       23.77
+          6 |      8,698       40.50       64.27
+          7 |      2,516       11.72       75.99
+          8 |      1,046        4.87       80.86
+          9 |      3,925       18.28       99.13
+         10 |        186        0.87      100.00
+------------+-----------------------------------
+      Total |     21,475      100.00
+
+. * PROBLEMA POTENCIAL:
+. * Si ves muchos "Nivel 4" (Secundaria), son bachilleres trabajando en el sector.
+. * PREGUNTA DE INVESTIGACIÓN: ¿Quieres comparar Profesionales vs. Bachilleres?
+. * SI LA RESPUESTA ES SÍ: Déjalos (sirven de base comparativa).
+. * SI LA RESPUESTA ES NO (Solo quieres analizar élite): Deberíamos filtrar nivel_edu < 6.
+. * MI RECOMENDACIÓN: Déjalos. Así el modelo dice "Cuánto gana un Ingeniero EXTRA sobre un Bachiller".
+. 
+. 
+. * 3. AUDITORÍA DE GÉNERO (¿Muestra balanceada?)
+. * -----------------------------------------------------------
+. di ">>> DIAGNÓSTICO GÉNERO:"
+>>> DIAGNÓSTICO GÉNERO:
+
+. capture drop d_mujer
+
+. recode sexo (1=0) (2=1), gen(d_mujer)
+(21,475 differences between sexo and d_mujer)
+
+. tab d_mujer
+
+  RECODE of |
+       sexo |      Freq.     Percent        Cum.
+------------+-----------------------------------
+          0 |     15,315       71.32       71.32
+          1 |      6,160       28.68      100.00
+------------+-----------------------------------
+      Total |     21,475      100.00
+
+. * Si el % de mujeres es muy bajo (<20%), podría indicar sesgo en la recolección
+. * o simplemente que elegimos sectores muy masculinos (Ingeniería/Agro).
+. 
+. 
+. * 4. AUDITORÍA DE INGRESOS (Los extremos)
+. * -----------------------------------------------------------
+. di ">>> DIAGNÓSTICO SALARIOS:"
+>>> DIAGNÓSTICO SALARIOS:
+
+. * Winsorización lógica (Ya detectamos el 999999, lo borramos de nuevo por seguridad)
+. drop if y_salario == 999999
+(36 observations deleted)
+
+. drop if y_salario > 6000  /* $6,000 es un tope realista para Gerencia Media/Alta en Ecuador */
+(6 observations deleted)
+
+. drop if y_salario < 200   /* Menos del Básico ($460) suele ser subempleo o tiempo parcial */
+(3,026 observations deleted)
+
+.                           /* ¿Queremos analizar tiempo parcial? Si no, borrar < 300 */
+. hist y_salario, title("Distribución Salarial Limpia") name(gr_salario, replace)
+(bin=42, start=200, width=138.09524)
+
+. 
+. 
+. * 5. AUDITORÍA DEL SCORE DE OPORTUNIDAD (Nivel 2)
+. * -----------------------------------------------------------
+. di ">>> DIAGNÓSTICO CONTEXTO:"
+>>> DIAGNÓSTICO CONTEXTO:
+
+. sum m_score_oportunidad, detail
+
+                     m_score_oportunidad
+-------------------------------------------------------------
+      Percentiles      Smallest
+ 1%     .1991267       .1942443
+ 5%     .2117211       .1942443
+10%     .2332592       .1942443       Obs              18,407
+25%     .3508405       .1942443       Sum of wgt.      18,407
+
+50%     .6141566                      Mean           5.651729
+                        Largest       Std. dev.      7.789046
+75%     10.98587       22.81369
+90%     22.81369       22.81369       Variance       60.66924
+95%     22.81369       22.81369       Skewness       1.244405
+99%     22.81369       22.81369       Kurtosis       3.084953
+
+. * Verificar que no sea todo 0. Debe haber varianza.
+. hist m_score_oportunidad, title("Varianza del Score Provincial") name(gr_opp, replace)
+(bin=42, start=.19424426, width=.53855832)
+
+. 
+. * Re-crear Z-Score
+. capture drop z_score_opp
+
+. egen z_score_opp = std(m_score_oportunidad)
+
+. 
+. 
+. * -----------------------------------------------------------
+. * 6. RE-ESTIMACIÓN FINAL (CON PEA 18-65 AÑOS)
+. * -----------------------------------------------------------
+. gen ln_salario = ln(y_salario)
+
+. 
+. mixed ln_salario edad d_mujer i.nivel_edu z_score_opp || region_id: , mle
+
+Performing EM optimization ...
+
+Performing gradient-based optimization: 
+Iteration 0:  Log likelihood = -12628.158  
+Iteration 1:  Log likelihood = -12628.158  
+
+Computing standard errors ...
+
+Mixed-effects ML regression                         Number of obs    =  18,407
+Group variable: region_id                           Number of groups =      24
+                                                    Obs per group:
+                                                                 min =     146
+                                                                 avg =   767.0
+                                                                 max =   3,306
+                                                    Wald chi2(11)    = 1901.89
+Log likelihood = -12628.158                         Prob > chi2      =  0.0000
+
+------------------------------------------------------------------------------
+  ln_salario | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+        edad |    .001867   .0003635     5.14   0.000     .0011545    .0025794
+     d_mujer |  -.1252066    .008587   -14.58   0.000    -.1420369   -.1083764
+             |
+   nivel_edu |
+          2  |   .0791512   .2032106     0.39   0.697    -.3191343    .4774366
+          4  |   .0745617    .054941     1.36   0.175    -.0331207    .1822442
+          5  |   .0339765   .0613626     0.55   0.580     -.086292    .1542451
+          6  |   .2251723   .0547298     4.11   0.000     .1179039    .3324408
+          7  |   .1399716   .0560858     2.50   0.013     .0300454    .2498977
+          8  |   .4400422   .0568441     7.74   0.000     .3286298    .5514546
+          9  |   .4505685   .0552328     8.16   0.000     .3423141    .5588229
+         10  |   .9693059    .064923    14.93   0.000     .8420593    1.096553
+             |
+ z_score_opp |  -.0652496    .007358    -8.87   0.000     -.079671   -.0508282
+       _cons |   5.944717   .0643129    92.43   0.000     5.818666    6.070768
+------------------------------------------------------------------------------
+
+------------------------------------------------------------------------------
+  Random-effects parameters  |   Estimate   Std. err.     [95% conf. interval]
+-----------------------------+------------------------------------------------
+region_id: Identity          |
+                  var(_cons) |   .0198426   .0059321       .011044    .0356508
+-----------------------------+------------------------------------------------
+               var(Residual) |   .2297881   .0023968      .2251381    .2345341
+------------------------------------------------------------------------------
+LR test vs. linear model: chibar2(01) = 724.20        Prob >= chibar2 = 0.0000
+
+. estimates store m_pea_65
+
+. 
+. esttab m_pea_65, cells(b(star fmt(4)) se(par fmt(4))) stats(N ll bic) ///
+>     title("MODELO FINAL PEA (18-65 AÑOS)")
+
+MODELO FINAL PEA (18-65 AÑOS)
+----------------------------
+                      (1)   
+               ln_salario   
+                     b/se   
+----------------------------
+ln_salario                  
+edad               0.0019***
+                 (0.0004)   
+d_mujer           -0.1252***
+                 (0.0086)   
+1.nivel_edu        0.0000   
+                      (.)   
+2.nivel_edu        0.0792   
+                 (0.2032)   
+4.nivel_edu        0.0746   
+                 (0.0549)   
+5.nivel_edu        0.0340   
+                 (0.0614)   
+6.nivel_edu        0.2252***
+                 (0.0547)   
+7.nivel_edu        0.1400*  
+                 (0.0561)   
+8.nivel_edu        0.4400***
+                 (0.0568)   
+9.nivel_edu        0.4506***
+                 (0.0552)   
+10.nivel_edu       0.9693***
+                 (0.0649)   
+z_score_opp       -0.0652***
+                 (0.0074)   
+_cons              5.9447***
+                 (0.0643)   
+----------------------------
+lns1_1_1                    
+_cons             -1.9600***
+                 (0.1495)   
+----------------------------
+lnsig_e                     
+_cons             -0.7353***
+                 (0.0052)   
+----------------------------
+N              18407.0000   
+ll            -12628.1580   
+bic            25393.8029   
+----------------------------
+
+. 
+end of do-file
+

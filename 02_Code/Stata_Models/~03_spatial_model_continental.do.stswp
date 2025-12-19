@@ -1,0 +1,30 @@
+* -----------------------------------------------------------------------------
+* SCRIPT: 03_spatial_model_continental.do
+* OBJETIVO: MODELO SDM (SIN GALÁPAGOS)
+* -----------------------------------------------------------------------------
+clear all
+set more off
+set scheme s1color
+
+global project "D:\01_Capital_Workstation\Academic_Labs\Econometrics_Lab\2025_Spatial_Inequality_Ecuador"
+global data_in   "$project\01_Data\Processed\Stata_Ready"
+cd "$data_in"
+
+di ">>> CARGANDO DATA CONTINENTAL..."
+spshape2dta "ecuador_continental.shp", replace
+use "ecuador_continental.dta", clear
+
+* Configuración (Usamos modify porque spshape2dta ya hizo el setup inicial)
+spset, modify coordsys(latlong, kilometers)
+
+di ">>> CREANDO MATRIZ DE VECINDAD..."
+* Ahora la matriz idistance es más pura porque no hay saltos de 1000km al océano
+spmatrix create idistance W, replace
+spmatrix normalize W, normalize(row)
+
+di ">>> ESTIMANDO MODELO SDM (CONTINENTAL)..."
+spregress y_ingreso x_edad x_mujer x_superior x_agri x_desemp, ///
+    ml dvarlag(W) ivarlag(W: x_superior x_agri) vce(robust)
+
+di ">>> RESULTADOS DE IMPACTO..."
+estat impact

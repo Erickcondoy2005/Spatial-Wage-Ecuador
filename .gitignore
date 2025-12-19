@@ -1,0 +1,19 @@
+# --- IGNORAR DATOS PESADOS (CRUCIAL) ---
+01_Data/
+*.csv
+*.dta
+*.sav
+*.gpkg
+*.xlsx
+*.zip
+
+# --- IGNORAR ARCHIVOS DE SISTEMA Y ENTORNOS ---
+.DS_Store
+Thumbs.db
+__pycache__/
+.venv/
+.env
+
+# --- MANTENER ---
+# (Esto asegura que las carpetas existan aunque estén vacías, opcional)
+!01_Data/.gitkeep

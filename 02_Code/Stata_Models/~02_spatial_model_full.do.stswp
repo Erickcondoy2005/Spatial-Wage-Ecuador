@@ -1,0 +1,57 @@
+* -----------------------------------------------------------------------------
+* SOCIO ESTRATÉGICO: ERICK CONDOY
+* SCRIPT: 02_spatial_model_full_v2.do
+* OBJETIVO: MODELO SDM FINAL (CORREGIDO)
+* -----------------------------------------------------------------------------
+
+clear all
+set more off
+set scheme s1color
+
+* 1. RUTA RAÍZ (Capital Workstation)
+global project "D:\01_Capital_Workstation\Academic_Labs\Econometrics_Lab\2025_Spatial_Inequality_Ecuador"
+global data_in   "$project\01_Data\Processed\Stata_Ready"
+
+cd "$data_in"
+
+* 2. IMPORTACIÓN
+di ">>> IMPORTANDO DATOS MULTIVARIABLES..."
+* Este comando ya hace el 'spset' automáticamente
+spshape2dta "ecuador_multivar.shp", replace
+use "ecuador_multivar.dta", clear
+
+* 3. CONFIGURACIÓN ESPACIAL (LA CORRECCIÓN)
+di ">>> AJUSTANDO COORDENADAS..."
+* ERROR ANTERIOR: spset ID_STATA... (Stata se quejaba porque ya estaba listo)
+* SOLUCIÓN: Usamos 'modify' para solo decirle que son Kilómetros.
+spset, modify coordsys(latlong, kilometers)
+
+* Verificamos que todo esté en orden
+spset
+
+* 4. MATRIZ DE PESOS (W)
+di ">>> CREANDO MATRIZ W (DISTANCIA INVERSA)..."
+* Creamos la matriz conectando todos contra todos (evita islas)
+spmatrix create idistance W, replace
+spmatrix normalize W, normalize(row)
+
+* 5. MODELADO ECONOMÉTRICO
+di ">>> 1. ESTADÍSTICAS DESCRIPTIVAS"
+sum y_ingreso x_edad x_mujer x_superior x_agri x_desemp
+
+di ">>> 2. ESTIMACIÓN SDM (SPATIAL DURBIN MODEL)"
+di ">>> Ejecutando regresión multivariable con efectos espaciales..."
+
+* MODELO DE MÁXIMA VEROSIMILITUD (ML)
+* Variable Y: Ingreso
+* Variables X: Edad, Mujer, Superior, Agricultura, Desempleo
+* Dvarlag(W): ¿El ingreso de mis vecinos afecta mi ingreso?
+* Ivarlag(W): ¿La educación/agricultura de mis vecinos me afecta?
+spregress y_ingreso x_edad x_mujer x_superior x_agri x_desemp, ///
+    ml dvarlag(W) ivarlag(W: x_superior x_agri) vce(robust)
+
+di ">>> 3. TABLA DE RESULTADOS FINAL (IMPACTOS)"
+* ESTA ES LA TABLA PARA TU INFORME
+estat impact
+
+di ">>> MISIÓN CUMPLIDA <<<"

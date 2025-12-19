@@ -1,0 +1,79 @@
+* -----------------------------------------------------------------------------
+* SOCIO ESTRATÉGICO: ERICK CONDOY
+* SCRIPT: 05_multilevel_final.do
+* OBJETIVO: MODELOS MIXTOS (MULTINIVEL) - LA PRUEBA DE HIPÓTESIS
+* -----------------------------------------------------------------------------
+clear all
+set more off
+set scheme s1color
+
+* 1. CARGA DE LA BASE MAESTRA
+* Asegúrate de que la ruta sea correcta según tu PC
+use "D:\01_Capital_Workstation\Academic_Labs\Econometrics_Lab\2025_Spatial_Inequality_Ecuador\01_Data\Processed\Stata_Ready\BASE_ECONOMETRICA_MULTINIVEL_V2.dta", clear
+
+* -----------------------------------------------------------------------------
+* 2. LIMPIEZA PRE-MODELO (DATA WRANGLING)
+* -----------------------------------------------------------------------------
+di ">>> PREPARANDO VARIABLES..."
+
+* A. Variable Dependiente: Ingreso Laboral
+* El ingreso suele tener distribución asimétrica. Usamos Logaritmo.
+* Filtramos ingresos $0 o irreales (menores a $10)
+drop if y_salario < 10
+gen ln_salario = ln(y_salario)
+label var ln_salario "Logaritmo del Ingreso Laboral"
+
+* B. Variable Nivel 1: Sexo (Dummy)
+* A veces viene como 1=Hombre, 2=Mujer. Lo pasamos a 0=Hombre, 1=Mujer
+capture destring sexo, replace
+recode sexo (1=0) (2=1), gen(d_mujer)
+label var d_mujer "Mujer (1=Sí)"
+
+* C. Variable Nivel 1: Educación
+* Nivel educativo (p10a). Asumimos que es categórica.
+capture destring nivel_edu, replace
+
+* D. Variable Nivel 2: Score de Oportunidad (Nuestra creación)
+* Estandarizamos para interpretar mejor (Media 0, Desviación 1)
+egen z_score_opp = std(m_score_oportunidad)
+label var z_score_opp "Score de Oportunidad (Z-Score)"
+
+* E. Variable de Agrupación: Región (Provincia)
+capture destring region_id, replace
+
+* -----------------------------------------------------------------------------
+* 3. MODELO 0: EL MODELO NULO (ICC)
+* -----------------------------------------------------------------------------
+di ">>> ESTIMANDO MODELO NULO (¿Importa la geografía?)..."
+* Sin variables, solo interceptos aleatorios por región
+mixed ln_salario || region_id:
+
+* Calcular ICC (Coeficiente de Correlación Intraclase)
+* Nos dice: ¿Qué % de la variación del sueldo se debe SOLO a vivir en otra provincia?
+estat icc
+
+* -----------------------------------------------------------------------------
+* 4. MODELO 1: CAPITAL HUMANO (NIVEL 1)
+* -----------------------------------------------------------------------------
+di ">>> ESTIMANDO MODELO DE CAPITAL HUMANO..."
+* Controlamos por quién eres tú (Edad, Sexo, Educación)
+mixed ln_salario edad d_mujer i.nivel_edu || region_id: , mle
+estimates store m1_human
+
+* -----------------------------------------------------------------------------
+* 5. MODELO 2: GEOMARKETING (LA TESIS)
+* -----------------------------------------------------------------------------
+di ">>> ESTIMANDO MODELO FINAL (IMPACTO DEL ENTORNO)..."
+* Añadimos z_score_opp (Nivel 2) para ver si "vivir bien" paga más
+mixed ln_salario edad d_mujer i.nivel_edu z_score_opp || region_id: , mle
+estimates store m2_context
+
+* -----------------------------------------------------------------------------
+* 6. TABLA DE RESULTADOS PROFESIONAL
+* -----------------------------------------------------------------------------
+esttab m1_human m2_context, ///
+    cells(b(star fmt(3)) se(par fmt(3))) ///
+    star(* 0.05 ** 0.01 *** 0.001) ///
+    stats(N ll bic, fmt(0 2 2) labels("Obs" "Log Likelihood" "BIC")) ///
+    legend label title("Determinantes Multinivel del Salario en Ecuador") ///
+    varlabels(z_score_opp "Score de Oportunidad (Nivel 2)" d_mujer "Mujer" edad "Edad")

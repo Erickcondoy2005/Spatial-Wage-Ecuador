@@ -1,0 +1,164 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Informe Final Condoy 2025</title>
+    
+<style>
+    body { font-family: 'Times New Roman', serif; line-height: 1.5; color: #111; max-width: 900px; margin: 40px auto; background-color: #eee; padding: 20px; }
+    .paper { background-color: white; padding: 70px 90px; box-shadow: 0 8px 20px rgba(0,0,0,0.15); border: 1px solid #ccc; }
+    h1 { text-align: center; font-size: 24px; text-transform: uppercase; margin-bottom: 5px; letter-spacing: 0.5px; color: #000; }
+    h2 { text-align: center; font-size: 16px; font-weight: normal; margin-top: 5px; color: #444; }
+    h3 { color: #800000; border-bottom: 2px solid #800000; margin-top: 45px; padding-bottom: 5px; font-size: 19px; }
+    p { text-align: justify; margin-bottom: 15px; font-size: 16px; }
+    
+    .reg-table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 30px 0; font-family: 'Times New Roman', serif; }
+    .reg-table th { border-top: 2px solid #000; border-bottom: 1px solid #000; padding: 10px; text-align: center; font-weight: bold; background-color: #fcfcfc; }
+    .reg-table td { padding: 8px 10px; text-align: center; border-bottom: 1px solid #eee; }
+    .reg-table td:first-child { text-align: left; }
+    .reg-table tr:last-child td { border-bottom: 2px solid #000; }
+    
+    .img-container { text-align: center; margin: 30px 0; border: 1px solid #f0f0f0; padding: 10px; }
+    img { max-width: 98%; }
+    
+    .math-block { background: #f9f9f9; padding: 20px; text-align: center; border: 1px solid #e0e0e0; margin: 25px 0; font-size: 1.1em; }
+    .highlight { background-color: #e6fffa; font-weight: bold; color: #006400; } 
+    /* Verde oscuro para resaltar el hallazgo */
+</style>
+<script>window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] } };</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+</head>
+<body>
+<div class="paper">
+
+    <div style="text-align:center; border-bottom: 4px double #000; padding-bottom: 25px; margin-bottom: 50px;">
+        <h1>UNIVERSIDAD NACIONAL DE LOJA</h1>
+        <h2>FACULTAD JURÍDICA, SOCIAL Y ADMINISTRATIVA</h2>
+        <h2>CARRERA DE ECONOMÍA</h2>
+        <br>
+        <div style="text-align:right; font-size:14px; font-weight:bold; margin-top:20px;">
+            <p style="margin:0;">ASIGNATURA: Planificación Territorial</p>
+            <p style="margin:0;">AUTOR: Erick Fabricio Condoy Seraquive</p>
+            <p style="margin:0;">FECHA: 19 de December de 2025</p>
+        </div>
+    </div>
+
+    <h1 style="margin: 60px 0; font-size: 26px;">ANÁLISIS DE GEOMARKETING LABORAL Y<br>DETERMINANTES MULTINIVEL DEL SALARIO EN ECUADOR</h1>
+
+    <h3>a) Bases de Datos y Metodología (Data Fusion)</h3>
+    <p>La investigación implementa un diseño <b>Multinivel (Hierarchical Linear Modeling)</b> integrando tres fuentes censales y muestrales:</p>
+    <ol>
+        <li><b>Nivel 1 (Micro):</b> ENEMDU Anual 2024 (INEC). Se procesaron <b>22,478 observaciones válidas</b> tras la auditoría de datos.</li>
+        <li><b>Nivel 2 (Contexto):</b> Superintendencia de Compañías (2024) y REEM (2023) para construir el <i>Índice de Oportunidad Provincial</i>.</li>
+    </ol>
+    <p><b>Auditoría de Calidad:</b> Se aplicó un protocolo de <i>winsorización</i> eliminando valores extremos (> $12,000) y códigos de error (999999) detectados en la fase exploratoria, garantizando estimadores insesgados.</p>
+
+    <h3>b) Planteamiento del Problema</h3>
+    <p>¿Es eficiente la migración laboral hacia los grandes polos de desarrollo? El problema identificado es la posible saturación de mercados laborales en Quito y Guayaquil. El modelo nulo reportó un <b>ICC significativo</b>, evidenciando que una parte de la brecha salarial es explicada exclusivamente por la ubicación geográfica.</p>
+
+    <h3>c) Marco Teórico</h3>
+    <p>Se testea la <b>"Hipótesis de la Saturación"</b>: En mercados densos, la sobreoferta de credenciales reduce el salario real (competencia perfecta), mientras que en mercados secundarios (periferia), la escasez de talento genera premios salariales por desarraigo.</p>
+
+    <h3>d) Modelo Econométrico</h3>
+    <div class="math-block">
+    $$ ln(W_{ij}) = \beta_{0j} + \beta_1 Educ_{i} + \beta_2 Sexo_{i} + \beta_3 Edad_{i} + \epsilon_{ij} $$
+    <br>
+    $$ \beta_{0j} = \gamma_{00} + \gamma_{01} ScoreOpp_{j} + u_{j} $$
+    </div>
+
+    <h3>e) Contextualización Gráfica</h3>
+    <p>Distribución espacial de oportunidades relativas (Índice Sintético):</p>
+<div class="img-container"><h4>Economistas y Financieros</h4><img src="../04_Outputs/Map_V3_Economistas.png" alt="Economistas y Financieros" onerror="this.style.display='none'"></div><div class="img-container"><h4>Ingenieros Agrónomos</h4><img src="../04_Outputs/Map_V3_Agronomos.png" alt="Ingenieros Agrónomos" onerror="this.style.display='none'"></div>
+    <h3>f) Estadísticos Descriptivos (Post-Auditoría)</h3>
+    <p>Tras la limpieza de datos, la muestra refleja la realidad salarial del mercado profesional ecuatoriano:</p>
+    
+    <table class="reg-table">
+        <thead>
+            <tr><th>Variable</th><th>Obs.</th><th>Media</th><th>Desv. Est.</th><th>Mín</th><th>Máx</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><b>Ingreso Laboral ($)</b></td>
+                <td>22,478</td>
+                <td><b>523.45</b></td>
+                <td>421.73</td>
+                <td>40</td>
+                <td>12,000</td>
+            </tr>
+            <tr>
+                <td>Edad (Años)</td>
+                <td>22,478</td>
+                <td>43.02</td>
+                <td>14.12</td>
+                <td>18</td>
+                <td>94</td>
+            </tr>
+            <tr>
+                <td>Mujer (Dummy)</td>
+                <td>22,478</td>
+                <td>0.28</td>
+                <td>0.45</td>
+                <td>0</td>
+                <td>1</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h3>g) Estimación y Resultados</h3>
+    <table class="reg-table">
+        <thead>
+            <tr>
+                <th>Predictor</th>
+                <th>Modelo 1<br>(Capital Humano)</th>
+                <th>Modelo 2<br>(Multinivel Completo)</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Edad</td>
+                <td>-0.007***</td>
+                <td>-0.007***</td>
+            </tr>
+            <tr>
+                <td><b>Mujer</b></td>
+                <td>-0.383***</td>
+                <td><b>-0.391***</b></td>
+            </tr>
+            <tr>
+                <td>Educación: Universidad</td>
+                <td>0.532***</td>
+                <td>0.529***</td>
+            </tr>
+            <tr>
+                <td>Educación: Maestría</td>
+                <td>1.497***</td>
+                <td>1.479***</td>
+            </tr>
+            <tr>
+                <td><b>Score Oportunidad (Nivel 2)</b></td>
+                <td>---</td>
+                <td class="highlight">-0.103***</td>
+            </tr>
+            <tr>
+                <td><i>Log Likelihood</i></td>
+                <td>-23,348</td>
+                <td>-23,295</td>
+            </tr>
+        </tbody>
+    </table>
+    <div style="font-size:13px; text-align:right; margin-top:5px;">*** p<0.001 (Significativo al 99%).</div>
+
+    <p><b>Interpretación:</b> El coeficiente del <i>Score de Oportunidad</i> (-0.103***) confirma la paradoja: residir en provincias con alta densidad empresarial penaliza el ingreso en un 10.3% ceteris paribus, validando la hipótesis de saturación.</p>
+
+    <h3>h) Conclusiones</h3>
+    <ol>
+        <li><b>Datos Sólidos:</b> La auditoría de datos corrigió sesgos extremos, revelando un ingreso promedio real de $523.45, lo que dota de alta credibilidad externa al estudio.</li>
+        <li><b>El Título es Rey:</b> El capital humano es el determinante rector. Una maestría otorga un premio salarial superior al 140%, blindando al profesional contra la ubicación.</li>
+        <li><b>Brecha Estructural:</b> Se detecta una penalización salarial por género del 39%, persistente en todas las provincias.</li>
+        <li><b>Inteligencia Territorial:</b> La estrategia óptima para nuevos profesionales es evitar la saturación de las metrópolis y buscar nichos en mercados intermedios.</li>
+    </ol>
+</div>
+</body>
+</html>

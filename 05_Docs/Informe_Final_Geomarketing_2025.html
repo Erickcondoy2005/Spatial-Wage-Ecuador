@@ -1,0 +1,252 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Informe Tesis Condoy 2025</title>
+    
+<style>
+    body { font-family: 'Times New Roman', serif; line-height: 1.5; color: #222; max-width: 950px; margin: 40px auto; background-color: #f4f4f4; padding: 20px; }
+    .paper { background-color: white; padding: 60px 80px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+    h1 { text-align: center; font-size: 22px; text-transform: uppercase; margin-bottom: 5px; letter-spacing: 0.5px; }
+    h2 { text-align: center; font-size: 16px; font-weight: normal; margin-top: 5px; color: #444; }
+    h3 { color: #800000; border-bottom: 2px solid #800000; margin-top: 40px; padding-bottom: 5px; font-size: 18px; }
+    h4 { font-size: 16px; margin-top: 20px; font-weight: bold; color: #333; }
+    p { text-align: justify; margin-bottom: 15px; font-size: 16px; }
+    ul, ol { margin-bottom: 15px; }
+    li { margin-bottom: 5px; }
+    
+    /* Tablas */
+    .reg-table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 30px 0; font-family: 'Times New Roman', serif; }
+    .reg-table th { border-top: 2px solid black; border-bottom: 1px solid black; padding: 8px; text-align: center; font-weight: bold; background-color: #f9f9f9; }
+    .reg-table td { padding: 6px 8px; text-align: center; border-bottom: 1px solid #eee; }
+    .reg-table td:first-child { text-align: left; }
+    .reg-table tr:last-child td { border-bottom: 2px solid black; }
+    .se { color: #666; font-size: 0.9em; font-style: italic; }
+    
+    /* Imágenes y Fórmulas */
+    .img-container { text-align: center; margin: 25px 0; }
+    img { max-width: 100%; border: 1px solid #ddd; padding: 5px; }
+    .caption { font-size: 13px; font-style: italic; color: #555; margin-top: 5px; }
+    .math-block { background: #fdfdfd; padding: 15px; text-align: center; border: 1px dashed #ccc; margin: 20px 0; }
+</style>
+<script>
+window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] } };
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+</head>
+<body>
+<div class="paper">
+
+    <div style="text-align:center; border-bottom: 3px double black; padding-bottom: 20px; margin-bottom: 40px;">
+        <h1>UNIVERSIDAD NACIONAL DE LOJA</h1>
+        <h2>FACULTAD JURÍDICA, SOCIAL Y ADMINISTRATIVA</h2>
+        <h2>CARRERA DE ECONOMÍA</h2>
+        <br>
+        <p style="text-align:right; font-size:14px; font-weight:bold;">
+            ASIGNATURA: Planificación Territorial<br>
+            AUTOR: Erick Fabricio Condoy Seraquive<br>
+            FECHA: 19 de December de 2025
+        </p>
+    </div>
+
+    <h1 style="margin: 50px 0;">ANÁLISIS DE GEOMARKETING LABORAL Y<br>DETERMINANTES MULTINIVEL DEL SALARIO EN ECUADOR</h1>
+
+    <h3>a) Bases de Datos y Metodología</h3>
+    <p>Para la presente investigación se construyó un <b>Dataset Híbrido Multinivel</b> integrando:</p>
+    <ol>
+        <li><b>ENEMDU Anual 2024 (INEC):</b> Microdatos de ingresos y capital humano (Nivel 1).</li>
+        <li><b>Superintendencia de Compañías (Ranking 2024):</b> Solvencia financiera (Nivel 2).</li>
+        <li><b>REEM 2023 (INEC):</b> Densidad de establecimientos físicos.</li>
+    </ol>
+    <p><b>Modelos Ocupados:</b> Se aplicó Ciencia de Datos Espacial para la generación de mapas de calor y un <b>Modelo Econométrico Multinivel (Mixed-Effects)</b> para aislar el efecto ubicación.</p>
+
+    <h3>b) Planteamiento del Problema</h3>
+    <p>Se investiga si la migración laboral hacia zonas de alta densidad (Quito/Guayaquil) garantiza mayores salarios reales o si la saturación del mercado genera rendimientos decrecientes. El dato clave es el <b>ICC (0.059)</b>, indicando que el 6% de la desigualdad salarial es puramente geográfica.</p>
+
+    <h3>c) Marco Teórico</h3>
+    <p>Se contrasta la <b>Nueva Geografía Económica</b> con la <b>Hipótesis de la Saturación</b>: En mercados rígidos, la sobreoferta de credenciales en zonas densas presiona los salarios a la baja, mientras que en zonas periféricas la escasez genera un "premio por desarraigo".</p>
+
+    <h3>d) Modelo Econométrico</h3>
+    <div class="math-block">
+    $$ ln(W_{ij}) = \beta_{0j} + \beta_1 Educ_{i} + \beta_2 Sexo_{i} + \beta_3 Edad_{i} + \epsilon_{ij} $$
+    <br>
+    $$ \beta_{0j} = \gamma_{00} + \gamma_{01} ScoreOpp_{j} + u_{j} $$
+    </div>
+
+    <h3>e) Contextualización Gráfica</h3>
+    <p>Mapas de calor de oportunidad laboral relativa por provincia:</p>
+
+    <div class="img-container">
+        <h4>Economistas y Financieros</h4>
+        <img src="../04_Outputs/Map_V3_Economistas.png" alt="Economistas y Financieros" onerror="this.style.display='none'">
+    </div>
+    
+    <div class="img-container">
+        <h4>Ingenieros Agrónomos</h4>
+        <img src="../04_Outputs/Map_V3_Agronomos.png" alt="Ingenieros Agrónomos" onerror="this.style.display='none'">
+    </div>
+    
+    <h3>f) Estadísticos Descriptivos y Matriz de Correlación</h3>
+    <p>La muestra depurada cuenta con <b>22,854 observaciones</b>. A continuación se reportan los estadísticos fundamentales obtenidos:</p>
+    
+    <h4>Tabla 1: Resumen de Variables Continuas y Dicotómicas</h4>
+    <table class="reg-table">
+        <thead>
+            <tr>
+                <th>Variable</th>
+                <th>Obs.</th>
+                <th>Media</th>
+                <th>Desv. Est.</th>
+                <th>Mín</th>
+                <th>Máx</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Ingreso Laboral ($)</td>
+                <td>22,854</td>
+                <td>2,179.29</td>
+                <td>40,724.86</td>
+                <td>10</td>
+                <td>999,999*</td>
+            </tr>
+            <tr>
+                <td>Edad (Años)</td>
+                <td>22,854</td>
+                <td>43.02</td>
+                <td>14.12</td>
+                <td>18</td>
+                <td>94</td>
+            </tr>
+            <tr>
+                <td>Mujer (Dummy)</td>
+                <td>22,854</td>
+                <td>0.2847</td>
+                <td>0.45</td>
+                <td>0</td>
+                <td>1</td>
+            </tr>
+            <tr>
+                <td>Score Oportunidad (Z)</td>
+                <td>22,854</td>
+                <td>0.00</td>
+                <td>1.00</td>
+                <td>-0.68</td>
+                <td>2.24</td>
+            </tr>
+        </tbody>
+    </table>
+    <p style="font-size:12px; font-style:italic;">*Nota: El valor máximo de ingresos sugiere la presencia de valores atípicos o códigos de no respuesta en la data cruda, que fueron suavizados mediante la transformación logarítmica en el modelo.</p>
+
+    <h4>Tabla 2: Estructura del Capital Humano (Nivel Educativo)</h4>
+    <table class="reg-table" style="width:70%; margin:auto;">
+        <thead>
+            <tr>
+                <th>Nivel Educativo (Código)</th>
+                <th>Frecuencia</th>
+                <th>Porcentaje</th>
+                <th>Interpretación</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Nivel 4 (Secundaria)</td>
+                <td>5,338</td>
+                <td>23.36%</td>
+                <td>Educación Media</td>
+            </tr>
+            <tr style="background-color:#eefae8;">
+                <td><b>Nivel 6 (Universidad)</b></td>
+                <td><b>9,106</b></td>
+                <td><b>39.84%</b></td>
+                <td><b>Tercer Nivel (Moda)</b></td>
+            </tr>
+            <tr>
+                <td>Nivel 9 (Maestría/Esp)</td>
+                <td>4,051</td>
+                <td>17.73%</td>
+                <td>Cuarto Nivel</td>
+            </tr>
+            <tr>
+                <td>Nivel 7 (Técnico/Tecnológico)</td>
+                <td>2,515</td>
+                <td>11.00%</td>
+                <td>Técnico Superior</td>
+            </tr>
+            <tr>
+                <td>Otros (1,2,5,8,10)</td>
+                <td>1,844</td>
+                <td>8.07%</td>
+                <td>Básica / PhD</td>
+            </tr>
+            <tr>
+                <td><b>TOTAL</b></td>
+                <td><b>22,854</b></td>
+                <td><b>100.00%</b></td>
+                <td></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <p><b>Análisis Descriptivo:</b></p>
+    <ul>
+        <li><b>Alta Calificación:</b> El <b>68.5%</b> de la muestra posee educación superior (Niveles 6, 7, 9, 10), lo cual es consistente con un análisis de mercado laboral profesional.</li>
+        <li><b>Masculinización:</b> La participación femenina es del <b>28.47%</b>, evidenciando una brecha de acceso en los sectores analizados (Ingeniería, Agronomía, Finanzas).</li>
+        <li><b>Dispersión Salarial:</b> La alta desviación estándar confirma una desigualdad severa en los ingresos.</li>
+    </ul>
+
+    <h3>g) Estimación y Resultados</h3>
+    <table class="reg-table">
+        <thead>
+            <tr>
+                <th>Variables Independientes</th>
+                <th>Modelo 1<br>(Capital Humano)</th>
+                <th>Modelo 2<br>(Multinivel Completo)</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><b>Edad</b></td>
+                <td>-0.008***</td>
+                <td>-0.007***</td>
+            </tr>
+            <tr>
+                <td><b>Mujer</b> (Dummy)</td>
+                <td>-0.472***</td>
+                <td>-0.480***</td>
+            </tr>
+            <tr>
+                <td><b>Educación: Universidad</b></td>
+                <td>0.623***</td>
+                <td>0.620***</td>
+            </tr>
+            <tr>
+                <td><b>Educación: Maestría/PhD</b></td>
+                <td>1.625***</td>
+                <td>1.607***</td>
+            </tr>
+            <tr style="background-color:#fffbea;">
+                <td><b>Score Oportunidad (Nivel 2)</b></td>
+                <td>---</td>
+                <td><b>-0.104***</b><br><span class="se">(Error Est.: 0.012)</span></td>
+            </tr>
+            <tr>
+                <td>Log Likelihood</td>
+                <td>-27529.97</td>
+                <td>-27490.47</td>
+            </tr>
+        </tbody>
+    </table>
+    <div class="signif">*** p<0.001. El coeficiente negativo (-0.104) indica que la saturación del mercado reduce el salario en zonas densas.</div>
+
+    <h3>h) Conclusiones</h3>
+    <ol>
+        <li><b>Jerarquía de Determinantes:</b> El capital humano domina sobre la ubicación. Una maestría otorga un premio salarial superior al 300%.</li>
+        <li><b>Paradoja de Aglomeración:</b> Se confirmó que los polos de desarrollo penalizan el salario real profesional (-10.4%) debido a la sobreoferta.</li>
+        <li><b>Recomendación:</b> Migrar a mercados secundarios (mercados de escasez) es la estrategia óptima para profesionales de nivel medio.</li>
+    </ol>
+</div>
+</body>
+</html>

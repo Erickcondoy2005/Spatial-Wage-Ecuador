@@ -1,0 +1,100 @@
+* -----------------------------------------------------------------------------
+* SOCIO ESTRATÉGICO: ERICK CONDOY
+* PROYECTO: 2025 SPATIAL INEQUALITY ECUADOR
+* SCRIPT: 01_spatial_model_main.do
+* OBJETIVO: Modelado Espacial (SAR, SEM, SDM) e Impactos
+* -----------------------------------------------------------------------------
+
+* -----------------------------------------------------------------------------
+* 1. CONFIGURACIÓN DEL ENTORNO (SETUP)
+* -----------------------------------------------------------------------------
+clear all
+macro drop _all
+capture log close
+set more off
+set scheme s1color  // Estándar Visual: Fondo Blanco
+
+* DEFINICIÓN DE RUTA RAÍZ (Capital Workstation)
+* Nota: Ajustamos automáticamente a la carpeta del proyecto
+global project "D:\01_Capital_Workstation\Academic_Labs\Econometrics_Lab\2025_Spatial_Inequality_Ecuador"
+
+* Rutas Dinámicas
+global data_in   "$project\01_Data\Processed\Stata_Ready"
+global logs      "$project\03_Logs"
+global outputs   "$project\04_Outputs"
+
+* Iniciar Log de Auditoría
+log using "$logs\spatial_model_run.log", replace
+
+di ">>> INICIANDO PROTOCOLO DE ECONOMETRÍA ESPACIAL <<<"
+di ">>> FECHA: $S_DATE  HORA: $S_TIME"
+
+* -----------------------------------------------------------------------------
+* 2. IMPORTACIÓN Y TRANSFORMACIÓN (ETL STATA)
+* -----------------------------------------------------------------------------
+* Navegamos a la carpeta donde Python dejó el Shapefile
+cd "$data_in"
+
+di ">>> Importando Shapefile procesado por Python..."
+* Conversión de SHP a DTA (Formato nativo de Stata)
+* replace: Sobrescribe si ya existen los archivos
+spshape2dta "ecuador_ingreso.shp", replace
+
+* Abrimos la base de datos de atributos
+use "ecuador_ingreso.dta", clear
+
+* -----------------------------------------------------------------------------
+* 3. MATRIZ DE PESOS (VERSIÓN FINAL)
+* -----------------------------------------------------------------------------
+di ">>> Creando Matriz de Distancia Inversa..."
+
+* Creamos la matriz (Todos conectados con todos, ponderados por distancia)
+spmatrix create idistance W, replace
+
+* Normalizamos (Estándar científico)
+spmatrix normalize W, normalize(row)
+
+* DIAGNÓSTICO CORRECTO: Listar matrices en memoria
+di ">>> Verificando existencia de W:"
+spmatrix dir
+
+* -----------------------------------------------------------------------------
+* 4. MODELADO ECONOMÉTRICO (CORRECCIÓN FINAL: ML)
+* -----------------------------------------------------------------------------
+di ">>> EJECUTANDO MODELO (MÁXIMA VEROSIMILITUD)..."
+
+* CAMBIO TÉCNICO: Usamos 'ml' en lugar de 'gs2sls'
+* Esto permite estimar el modelo sin variables explicativas (X).
+* Es un modelo SAR puro: Ingreso = rho * Ingreso_Vecinos + Error
+spregress y_ingreso, ml dvarlag(W) vce(robust)
+
+* Guardamos los resultados
+estimates store modelo_sar_puro
+
+* -----------------------------------------------------------------------------
+* 5. IMPACTOS (RESULTADO FINAL)
+* -----------------------------------------------------------------------------
+di ">>> CALCULANDO SPILLOVERS..."
+* En modelos ML, estat impact nos dice cuánto del ingreso local
+* se explica por el entorno.
+estat impact
+
+* -----------------------------------------------------------------------------
+* 5. CÁLCULO DE IMPACTOS (SPILLOVERS)
+* -----------------------------------------------------------------------------
+* En modelos espaciales, los coeficientes NO se interpretan directamente.
+* Debemos descomponer en Efectos Directos, Indirectos (Derrame) y Totales.
+
+di ">>> Calculando Efectos Directos e Indirectos (Spillovers)..."
+estat impact
+* Nota: Esta es la tabla que copiarás a tu informe/tesis.
+
+* -----------------------------------------------------------------------------
+* 6. POST-ESTIMACIÓN Y EXPORTACIÓN
+* -----------------------------------------------------------------------------
+
+* Test de Dependencia Espacial en los residuos
+estat moran, errorlag(W)
+
+di ">>> PROCESO FINALIZADO EXITOSAMENTE <<<"
+log close
